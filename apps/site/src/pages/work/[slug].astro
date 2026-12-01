@@ -1,0 +1,41 @@
+---
+import { publicMediaCrossOrigin } from '../../lib/contentUrls';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/PageHead.astro';
+import ContentSections from '../../components/ContentSections.astro';
+import { getSettings, getStudies, getStudy, mediaUrl } from '../../lib/cms';
+import { pageTitle, dateLabel } from '../../lib/content';
+import { resolveStudySections } from '../../../../../packages/content/page-sections.mjs';
+import { expandTokens } from '../../lib/contentTokens';
+import { articleDates, articleSchema, breadcrumbSchema } from '../../lib/seo';
+import styles from '../Core.module.css';
+
+// Fetch the document at render time as well: development must not keep the
+// original getStaticPaths props after an editor publishes a newer version.
+export async function getStaticPaths() { return (await getStudies()).map(study => ({ params: { slug: study.slug } })); }
+const source = await getStudy(Astro.params.slug!);
+// A published path disappearing midway through a build must not become a
+// successful redirect artifact or quietly omit approved content.
+if (!source) throw new Error(`Published case study disappeared while building /work/${Astro.params.slug}.`);
+const settings = await getSettings();
+const study = expandTokens(source, settings);
+const pathname = `/work/${study.slug}`;
+const facts = [ ['Sector', study.sector], ['Scope', study.facts?.scope], ['Stack', study.facts?.stack], ['Timeline', study.facts?.timeline], ['Team', study.facts?.team] ].filter(([, value]) => Boolean(value));
+const logo = !study.nameWithheld ? mediaUrl(study.clientLogo) : undefined;
+const client = !study.nameWithheld ? study.clientName : undefined;
+const sections = resolveStudySections(study, settings);
+const image = mediaUrl(study.shareImage) || mediaUrl(study.leadImage);
+const imageMeta = mediaUrl(study.shareImage) ? study.shareImage : study.leadImage;
+const dates = articleDates(study.publishedAt, study.updatedAt);
+const base = Astro.site || 'https://redcloversoftware.ca';
+const schema = { '@context': 'https://schema.org', '@graph': [articleSchema(study, base, image), ...(study.showHero === false ? [] : [breadcrumbSchema(pathname, study.title, base, { href: '/case-studies', label: 'Case Studies' })])] };
+---
+<BaseLayout settings={settings} pathname={pathname} title={study.metaTitle || pageTitle(study.title)} description={study.metaDescription || study.summary} image={image} imageAlt={imageMeta?.alt || undefined} imageWidth={imageMeta?.width || undefined} imageHeight={imageMeta?.height || undefined} type="article" publishedAt={dates.published} modifiedAt={dates.modified} schema={schema}>
+  <PageHead showHero={study.showHero !== false} eyebrow={study.nameWithheld ? 'Case study · Name withheld' : 'Case study'} breadcrumbLabel={study.title} heading={study.title} lede={study.summary} parent={{ href: '/case-studies', label: 'Case Studies' }} image={mediaUrl(study.leadImage)} imageAlt={study.leadImage?.alt || ''} imageWidth={study.leadImage?.width} imageHeight={study.leadImage?.height} />
+  {study.showMeta && <div class="rc-container"><div class={styles.articleMeta}>{dates.published && <time class="rc-label" datetime={dates.published}>{dateLabel(dates.published)}</time>}{study.topic && <span class="rc-label">{study.topic}</span>}{study.authorName && <span class="rc-label">{study.authorName}</span>}</div></div>}
+  {study.showFacts !== false && (facts.length > 0 || client || logo) && <section class="rc-section" aria-label="Project facts"><div class="rc-container"><dl class={styles.facts}>
+    {(client || logo) && <div><dt class="rc-label">Client</dt><dd>{client && <span>{client}</span>}{logo && <img crossorigin={publicMediaCrossOrigin(logo)} src={logo} alt={study.clientLogo?.alt || client || ''} width="180" height="90" loading="lazy" />}</dd></div>}
+    {facts.map(([label, value]) => <div><dt class="rc-label">{label}</dt><dd>{value}</dd></div>)}
+  </dl></div></section>}
+  <div data-preview-sections><ContentSections sections={sections} settings={settings} /></div>
+</BaseLayout>

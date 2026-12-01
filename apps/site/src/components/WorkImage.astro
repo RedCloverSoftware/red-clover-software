@@ -1,0 +1,17 @@
+---
+import { publicMediaCrossOrigin } from '../lib/contentUrls';
+import type { WorkSlide } from '../lib/gallery';
+const { slide } = Astro.props as {slide: WorkSlide};
+const sheet = slide.sheet;
+const offset = sheet ? (sheet.index * sheet.offsetPx / (sheet.direction === 'horizontal' ? sheet.sourceWidth : sheet.sourceHeight)) * 100 : 0;
+const imageWidth = sheet ? `${sheet.sourceWidth / slide.width * 100}%` : undefined;
+---
+<div class="work-image" style={`aspect-ratio: ${slide.width} / ${slide.height}`}>
+  <img crossorigin={publicMediaCrossOrigin(slide.src)} src={slide.src} alt={slide.alt} width={sheet?.sourceWidth || slide.width} height={sheet?.sourceHeight || slide.height}
+    loading="lazy" decoding="async" class={sheet ? 'sheet' : undefined} style={sheet ? `width:${imageWidth};transform:translate${sheet.direction === 'horizontal' ? 'X' : 'Y'}(-${offset}%);` : undefined} />
+</div>
+<style>
+  .work-image { display: block; width: 100%; max-width: 100%; border: 3px solid var(--ink); overflow: hidden; background: var(--paper-raised); }
+  .work-image img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .work-image img.sheet { height: auto; max-width: none; max-height: none; object-fit: initial; }
+</style>

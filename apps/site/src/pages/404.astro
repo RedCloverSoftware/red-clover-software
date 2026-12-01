@@ -1,0 +1,12 @@
+---
+import { headingContext } from '../lib/headings';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ManagedPage from '../components/ManagedPage.astro';
+import { getPage, getSettings } from '../lib/cms';
+import styles from './Core.module.css';
+import { safeHref } from '../lib/navigation';
+const [page,settings] = await Promise.all([getPage('/404'),getSettings()]);
+---
+<>{page ? <ManagedPage page={page} settings={settings} pathname="/404" defaults={{title:"Page not found"}} noindex /> : <BaseLayout settings={settings} pathname="/404" title="Page not found · Red Clover Software" description="That page is not here. Find your way to the work, studio or contact page." noindex>
+  <section class="rc-section"><div class="rc-container"><h1 class="rc-display-xl"><span class="rc-eyebrow" data-heading-context>{headingContext(settings.notFound ? settings.notFound.eyebrow : 'Error 404')}</span><span data-heading-text>{settings.notFound?.heading || 'Nothing here.'}</span></h1><p class="rc-lede">{settings.notFound ? settings.notFound.lede : 'Not even a four-leaf clover. The page may have moved, or the link is off by a character.'}</p><nav class={styles.notFound} aria-label="Find another page">{(settings.notFound?.items ?? [{title:'Back to home',href:'/'},{title:'See the work',href:'/work'},{title:'Get in touch',href:'/contact-us'}]).map(item => <a href={safeHref(item.href) || '/'}>{item.title} →</a>)}</nav></div></section>
+</BaseLayout>}</>

@@ -1,0 +1,15 @@
+{
+  "typescript.tsdk": "apps/cms/node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "files.associations": { "*.astro": "astro" },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/.next": true,
+    "**/.astro": true,
+    "**/dist": true,
+    "**/dist-test": true,
+    "**/cdk.out": true,
+    "**/playwright-report": true,
+    "**/test-results": true
+  }
+}

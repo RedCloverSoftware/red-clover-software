@@ -1,0 +1,11 @@
+---
+import ManagedPage from '../components/ManagedPage.astro';
+import { getPage, getSettings } from '../lib/cms';
+const [page, settings] = await Promise.all([getPage('/small-business'), getSettings()]);
+---
+<ManagedPage page={page} settings={settings} pathname="/small-business" defaults={{
+  title:'Small business',eyebrow:'Fast lane · Small business',headline:'Your website, sorted.',
+  lede:'A clear, fast site or online store for your business, on a monthly plan instead of a big upfront bill.',
+  primaryHref:'mailto:{{email}}?subject=Small%20business%20website',primaryLabel:'Tell me about it',
+  metaTitle:'Small business websites & online stores in Nova Scotia · Red Clover Software',metaDescription:'A fast, phone-friendly website or online store on a monthly plan, with no big upfront bill. The site is yours after 12 months. Plain answers from a South Shore studio.',shareImageUrl:'/og-small-business.png',
+}} />

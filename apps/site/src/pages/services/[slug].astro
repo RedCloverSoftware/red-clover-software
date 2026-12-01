@@ -1,0 +1,23 @@
+---
+import ManagedPage from '../../components/ManagedPage.astro';
+import { services, serviceSeo } from '../../lib/content';
+import { getPage, getPages, getSettings } from '../../lib/cms';
+export async function getStaticPaths() {
+  const pages = await getPages();
+  const servicePages = pages.filter(page => /^\/services\/[^/]+$/.test(page.pathname));
+  // An offline/empty project remains browseable. Once CMS pages exist, its
+  // published service documents alone determine which service routes exist.
+  return (pages.length ? servicePages : services.map(service => ({pathname:`/services/${service.slug}`}))).map(page => ({
+    params:{slug:page.pathname.split('/')[2]}, props:{demo:pages.length === 0, pathname:page.pathname},
+  }));
+}
+const { pathname, demo = false } = Astro.props as {pathname:string;demo?:boolean};
+const [page,settings] = await Promise.all([getPage(pathname),getSettings()]);
+if (!page && !demo) throw new Error(`Published service page disappeared while building ${pathname}.`);
+const service = services.find(candidate => `/services/${candidate.slug}` === pathname);
+const seo = service && serviceSeo[service.slug];
+---
+<ManagedPage page={page} settings={settings} pathname={pathname} parent={{href:'/services',label:'Services'}} defaults={{
+  title:service?.title || 'Service',eyebrow:'Services',headline:service?.headline,lede:service?.lede,
+  primaryHref:'/contact-us',primaryLabel:service?.verb || 'Discuss a project',metaTitle:seo?.title,metaDescription:seo?.description,
+}} />

@@ -1,0 +1,10 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHead from '../components/PageHead.astro';
+import { getSettings } from '../lib/cms';
+const settings = await getSettings();
+---
+<BaseLayout settings={settings} pathname="/preview" title="Page draft preview · Red Clover" description="Private editing preview." noindex>
+  <PageHead eyebrow="Draft page" heading="Waiting for editor…" lede="This preview updates as you edit in Payload." />
+  <div data-preview-sections></div>
+</BaseLayout>

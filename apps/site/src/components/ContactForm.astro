@@ -1,0 +1,52 @@
+---
+import type { Section, Settings } from '../lib/types';
+import { headingContext } from '../lib/headings';
+import { markdownToHtml } from '../lib/markdown';
+import { safeHref } from '../lib/navigation';
+import styles from './ContactForm.module.css';
+
+const { section, settings, id = 'form' } = Astro.props as { section: Section; settings: Settings; id?: string };
+const formID = `contact-${id.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+const endpoint = new URL('/api/contact', import.meta.env.PUBLIC_CMS_URL || import.meta.env.CMS_URL || 'http://127.0.0.1:3000').toString();
+const submitLabel = section.submitLabel || 'Send message';
+const action = safeHref(section.href);
+const recaptchaSiteKey = import.meta.env.PUBLIC_RECAPTCHA_SITE_KEY || '';
+// Local dev can use the CMS's explicit capture-only bypass. Static builds fail closed.
+const recaptchaRequired = !import.meta.env.DEV || Boolean(recaptchaSiteKey);
+---
+<section id={section.anchor} class="rc-section" data-theme={section.theme === 'ink' ? 'ink' : undefined} data-section-type="contactForm" data-section-id={section.id} aria-labelledby={`${formID}-heading`}>
+  <div class="rc-container">
+    <div class="rc-sectionhead">
+      <div><h2 class="rc-display-l" id={`${formID}-heading`}>{section.eyebrow && <span class="rc-eyebrow">{headingContext(section.eyebrow)}</span>}{section.heading ?? 'Tell us what you have in mind.'}</h2></div>
+      {section.intro && <p class="rc-lede">{section.intro}</p>}
+    </div>
+    {section.body && <div class:list={['rc-prose', styles.intro]} set:html={markdownToHtml(section.body)} />}
+    <form class={styles.form} action={endpoint} method="post" data-contact-form data-recaptcha-site-key={recaptchaSiteKey} data-recaptcha-required={String(recaptchaRequired)}>
+      <input type="hidden" name="source" value={Astro.url.pathname} />
+      <div class={styles.trap} aria-hidden="true"><label for={`${formID}-website`}>Leave this field empty</label><input id={`${formID}-website`} name="website" type="text" tabindex="-1" autocomplete="off" /></div>
+      <p class={styles.required}>Name, email and message are required.</p>
+      <div class={styles.row}>
+        <div class={styles.field}><label for={`${formID}-name`}>Your name</label><input id={`${formID}-name`} name="name" type="text" autocomplete="name" required maxlength="100" /></div>
+        <div class={styles.field}><label for={`${formID}-email`}>Email address</label><input id={`${formID}-email`} name="email" type="email" autocomplete="email" required maxlength="254" /></div>
+      </div>
+      <div class={styles.field}><label for={`${formID}-company`}>Company <span>(optional)</span></label><input id={`${formID}-company`} name="company" type="text" autocomplete="organization" maxlength="150" /></div>
+      <div class={styles.field}><label for={`${formID}-message`}>Your message</label><textarea id={`${formID}-message`} name="message" rows="7" required minlength="20" maxlength="6000" aria-describedby={`${formID}-hint`}></textarea><p id={`${formID}-hint`} class={styles.hint}>Use a few plain-language sentences (20–6,000 characters). Send code, logs or technical tokens by email instead. Your message and contact details are emailed to the studio so we can reply.</p></div>
+      <p class={styles.hint}>This form is protected by reCAPTCHA to prevent spam and abuse. Read <a href="/privacy">how we handle your information</a>.</p>
+      <noscript><p>JavaScript is required for the form’s security check. Please use the email link instead.</p></noscript>
+      <div class={styles.actions}><button class="rc-button" type="submit" data-submit-label={submitLabel} disabled>{submitLabel} <span aria-hidden="true">→</span></button>{settings.contactEmail && <a class="rc-arrowlink" href={`mailto:${settings.contactEmail}`}>Email instead <span aria-hidden="true">→</span></a>}</div>
+      <p class={styles.status} data-contact-status role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></p>
+    </form>
+    {section.label && action && <p><a class="rc-arrowlink" href={action}>{section.label} <span aria-hidden="true">→</span></a></p>}
+  </div>
+</section>
+
+<script>
+  import { initContactForms } from '../contact/form';
+  initContactForms();
+</script>
+
+<style is:global>
+  /* The visible form notice supplies Google's required branding. Keep its
+     floating badge from obscuring consent controls on small screens. */
+  .grecaptcha-badge { visibility: hidden; }
+</style>

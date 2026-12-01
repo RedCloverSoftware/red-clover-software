@@ -1,0 +1,76 @@
+.split { display: grid; gap: 30px 50px; align-items: center; }
+.split p { max-width: 53ch; }
+.principles { display: grid; border-top: 3px solid var(--border); }
+.principles > div { padding: 22px 22px 22px 0; border-bottom: 1px solid var(--rule); }
+.principles p { max-width: 50ch; color: var(--text-muted); }
+.simpleSteps { display: grid; list-style: none; counter-reset: step; margin: 0; padding: 0; border: 3px solid var(--border); box-shadow: var(--shadow-md); background: var(--surface); }
+.simpleSteps li { counter-increment: step; padding: 24px; border-bottom: 1px solid var(--rule); }
+.simpleSteps li:last-child { border-bottom: 0; }
+.simpleSteps li::before { display: block; margin-bottom: 26px; content: counter(step,decimal-leading-zero); color: transparent; -webkit-text-stroke: 1.5px var(--border); font: 900 56px/.9 Archivo,sans-serif; font-variation-settings: 'wdth' 62; }
+.simpleSteps p { color: var(--text-muted); }
+.portfolioIntro { display: grid; align-items: center; gap: 36px; }
+.portfolioIntro p { max-width: 52ch; }
+.products { display: grid; gap: 84px; }
+.product { display: grid; gap: 28px 50px; align-items: center; }
+.productVisual { min-width: 0; padding: 15px; border: 3px solid var(--ink); background: var(--paper-sunk); box-shadow: var(--shadow-md); }
+.productVisual img { width: 100%; height: auto; max-height: 500px; object-fit: contain; }
+.productPoster { min-height: 320px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; padding: 24px; border: 3px solid var(--ink); background: var(--paper-raised); }
+.product:nth-child(2) .productPoster { background: var(--ink); color: var(--paper); }
+.product:nth-child(2) .posterLine { background: var(--clover-soft); }
+.productPoster strong { max-width: 100%; overflow-wrap: anywhere; font: 900 clamp(48px,7cqi,110px)/.85 Archivo,sans-serif; text-transform: uppercase; letter-spacing: -.025em; font-variation-settings: 'wdth' 62; }
+.posterLine { width: 80%; height: 3px; background: linear-gradient(90deg,var(--plum),var(--clover) 40%,var(--ember) 72%,var(--gold)); }
+.productText { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
+.productText h3, .productText p { margin: 0; }
+.productText p { max-width: 58ch; }
+.tech { width: 100%; padding-top: 20px; border-top: 3px solid var(--ink); }
+.tech ul { display: flex; flex-wrap: wrap; gap: 10px; padding: 0; margin: 16px 0 0; list-style: none; }
+.tech li { display: inline-flex; gap: 8px; align-items: center; padding: 7px 9px; border: 2px solid var(--ink); font: 700 11px/1.3 'JetBrains Mono',monospace; text-transform: uppercase; }
+.tech li span { color: var(--leaf); }
+.studyGrid { display: grid; gap: 20px; }
+.studyCard { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; gap: 16px; min-height: 260px; padding: 22px; border: 3px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; box-shadow: var(--shadow-md); transition: transform 150ms ease, box-shadow 150ms ease; }
+.studyCard:hover { transform: translate(-2px,-2px); box-shadow: var(--shadow-md-hover); }
+.studyCard:active { transform: translate(6px,6px); box-shadow: none; }
+.studyCard p { margin: 0; }
+.studyCard > span:last-child { margin-top: auto; color: var(--link); }
+.empty { max-width: 62ch; border: 3px solid var(--border); padding: 28px; background: var(--surface); }
+.contactGrid { display: grid; gap: 30px; }
+.emailPanel, .locationPanel { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; padding: 24px; border: 3px solid var(--ink); background: var(--paper-raised); min-width: 0; }
+.emailPanel { box-shadow: var(--shadow-md); }
+.emailPanel h2, .emailPanel p, .locationPanel h2, .locationPanel p { margin: 0; }
+.bigEmail { display: inline-flex; gap: 10px; align-items: center; min-height: 60px; font: 700 clamp(16px,3cqi,24px)/1.2 'JetBrains Mono',monospace; overflow-wrap: anywhere; }
+.locationPanel img { width: 100%; margin-top: auto; border: 2px solid var(--ink); }
+.articleLayout { display: grid; align-items: start; gap: 40px 80px; }
+.articleMeta { display: flex; flex-wrap: wrap; gap: 10px 22px; padding-bottom: 22px; margin-bottom: 28px; border-bottom: 3px solid var(--ink); }
+.articleBody { max-width: 70ch; }
+.articleAside { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 24px; border: 3px solid var(--ink); background: var(--paper-raised); }
+.articleAside p { margin: 0; }
+.articleAside nav { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.caseSections { min-width: 0; }
+.caseSections > div { max-width: 70ch; padding-bottom: 42px; margin-bottom: 44px; border-bottom: 2px solid var(--rule); }
+.caseSections h2 { margin-block: 15px 28px; }
+.caseSections :global(.rc-prose) { max-width: 65ch; }
+.facts { display: grid; gap: 16px; margin: 0 0 60px; padding: 20px; border: 3px solid var(--ink); background: var(--paper-raised); }
+.facts div { border-bottom: 1px solid var(--rule); padding-bottom: 12px; }
+.facts div:last-child { border: 0; }
+.facts dd { margin: 8px 0 0; overflow-wrap: anywhere; }
+.facts img { max-height: 90px; width: auto; object-fit: contain; }
+.metrics { border: 3px solid var(--ink); background: var(--paper-sunk); padding: 18px; }
+.metrics p { margin-bottom: 0; }
+.notFound { display: grid; max-width: 540px; margin-block: 35px; border-top: 3px solid var(--ink); }
+.notFound a { display: flex; align-items: center; min-height: 58px; border-bottom: 2px solid var(--ink); font-weight: 800; text-decoration: none; }
+@container site (min-width: 768px) {
+  .principles, .studyGrid, .contactGrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .simpleSteps { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .simpleSteps li { border-right: 1px solid var(--rule); border-bottom: 0; }
+  .simpleSteps li:last-child { border-right: 0; }
+  .facts { grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); }
+  .facts div { border-right: 1px solid var(--rule); border-bottom: 0; }
+}
+@container site (min-width: 1024px) {
+  .split { grid-template-columns: 5fr 6fr; }
+  .portfolioIntro { grid-template-columns: 5fr 6fr; }
+  .product { grid-template-columns: 1fr 1fr; }
+  .reverse .productVisual { order: 2; }
+  .articleLayout { grid-template-columns: minmax(0,7fr) minmax(260px,3fr); }
+  .articleAside { position: sticky; top: 110px; }
+}

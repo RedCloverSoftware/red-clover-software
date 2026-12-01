@@ -1,0 +1,20 @@
+---
+import { publicMediaCrossOrigin } from '../lib/contentUrls';
+import type { Settings, StudioNote } from '../lib/types';
+import { mediaUrl } from '../lib/cms';
+import { safeHref } from '../lib/navigation';
+import styles from './StudioNotes.module.css';
+const { settings, compact = false, notes: suppliedNotes } = Astro.props as { settings: Settings; compact?: boolean; notes?: StudioNote[] };
+const fallback = [
+  { src: '/assets/studio-desk.webp', alt: 'The developer at a desk in the studio', caption: 'At the desk', href: undefined },
+  { src: '/assets/south-shore.webp', alt: 'Harbour and colourful buildings on the South Shore of Nova Scotia', caption: 'The South Shore', href: undefined },
+];
+const source = suppliedNotes ?? settings.fieldNotes;
+const notes = source == null ? fallback : source.slice(0, compact ? 2 : 4).flatMap(note => {
+  const src = mediaUrl(note.photo);
+  return src ? [{src, alt: note.photo?.alt || note.caption, caption: note.caption, href: safeHref(note.postUrl)}] : [];
+});
+---
+<div class={styles.notes}>
+  {notes.map(note => note.href ? <a href={note.href} target="_blank" rel="noopener noreferrer" class={styles.tile} aria-label={`${note.caption}, opens in a new tab`}><img crossorigin={publicMediaCrossOrigin(note.src)} src={note.src} width="640" height="640" loading="lazy" decoding="async" alt={note.alt} /><span class="rc-label">{note.caption} ↗</span></a> : <figure class={styles.tile}><img crossorigin={publicMediaCrossOrigin(note.src)} src={note.src} width="640" height="640" loading="lazy" decoding="async" alt={note.alt} /><figcaption class="rc-label">{note.caption}</figcaption></figure>)}
+</div>

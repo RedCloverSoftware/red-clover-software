@@ -1,0 +1,20 @@
+.intro { max-width: 48rem; margin-block-end: 2rem; }
+.form { max-width: 52rem; }
+.row { display: grid; gap: 1.5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.field { display: grid; gap: .5rem; margin-block-end: 1.5rem; }
+.field label { font-weight: 700; }
+.field label span { font-weight: 400; }
+.field input, .field textarea { width: 100%; min-height: 3rem; padding: .75rem 1rem; border: 3px solid var(--border); border-radius: 0; background: var(--surface); color: var(--text); font: inherit; }
+.field textarea { resize: vertical; min-height: 10rem; }
+.field input:focus-visible, .field textarea:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 4px; }
+.hint, .required { font-size: .9375rem; line-height: 1.5; }
+.hint { margin: 0; }
+.required { margin-block: 0 1.5rem; }
+.actions { margin-block-start: 1.5rem; display: flex; align-items: center; flex-wrap: wrap; gap: 1rem 2rem; }
+.actions button { cursor: pointer; }
+.actions button:disabled { cursor: wait; opacity: .7; }
+.status { margin-block: 1.5rem 0; max-width: 48rem; }
+.status:empty { display: none; }
+.status[data-error] { border-inline-start: 3px solid currentColor; padding-inline-start: 1rem; }
+.trap { display: none; }
+@media (max-width: 40rem) { .row { grid-template-columns: 1fr; gap: 0; } }

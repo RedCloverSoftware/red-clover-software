@@ -1,0 +1,19 @@
+name: Production credentials
+description: Verify the selected main commit and assume the environment's exact role
+runs:
+  using: composite
+  steps:
+    - name: Verify main still points at this commit
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+    - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+      with:
+        role-to-assume: ${{ env.AWS_EXPECTED_ROLE_ARN }}
+        aws-region: us-east-1
+        role-session-name: gh-${{ github.run_id }}-${{ github.run_attempt }}
+        role-duration-seconds: 10800
+        allowed-account-ids: ${{ env.AWS_ACCOUNT_ID }}
+        unset-current-credentials: true
+

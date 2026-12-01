@@ -1,0 +1,20 @@
+---
+import { publicMediaCrossOrigin } from '../lib/contentUrls';
+import styles from './PageHead.module.css';
+import { safeHref } from '../lib/navigation';
+interface Props { eyebrow?: string; heading: string; breadcrumbLabel?: string; lede?: string; parent?: { href: string; label: string }; primary?: { href: string; label: string }; image?: string; imageAlt?: string; imageWidth?: number | null; imageHeight?: number | null; showHero?: boolean; }
+const { eyebrow, heading, breadcrumbLabel, lede, parent, primary, image, imageAlt, imageWidth, imageHeight, showHero = true } = Astro.props as Props;
+const primaryHref = safeHref(primary?.href);
+const hasDimensions = Number.isSafeInteger(imageWidth) && Number.isSafeInteger(imageHeight) && imageWidth! > 0 && imageHeight! > 0;
+---
+<h1 class="rc-sr" data-preview-hidden-hero-heading hidden={showHero}>{heading}</h1>
+<section class:list={['rc-section', styles.head]} data-preview-hero hidden={!showHero}>
+  <div class="rc-container">
+    <nav class={styles.breadcrumb} aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span>{parent && <><a href={safeHref(parent.href)}>{parent.label}</a><span aria-hidden="true">/</span></>}<span aria-current="page">{breadcrumbLabel || heading}</span></nav>
+    <div class={styles.grid}>
+      <div><h1 class="rc-display-xl"><span class="rc-eyebrow" data-live-field="eyebrow">{eyebrow ? `${eyebrow}: ` : ''}</span><span data-live-field="headline">{heading}</span></h1></div>
+      <div class={styles.aside}><p class="rc-lede" data-live-field="lede" hidden={!lede}>{lede}</p><a class="rc-button" href={primaryHref} data-live-link="primary" hidden={!primary?.label || !primaryHref}><span data-live-primary-label>{primary?.label}</span><span aria-hidden="true">→</span></a></div>
+    </div>
+    <img class={styles.image} crossorigin={publicMediaCrossOrigin(image)} src={image} width={hasDimensions ? imageWidth : 1248} height={hasDimensions ? imageHeight : 700} alt={imageAlt || ''} decoding="async" data-live-image="leadImage" hidden={!image} />
+  </div>
+</section>

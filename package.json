@@ -1,0 +1,46 @@
+{
+  "name": "red-clover-software",
+  "private": true,
+  "packageManager": "pnpm@10.34.9",
+  "engines": { "node": "^22.23.5 || ^24.22.3 || >=26.0.0" },
+  "scripts": {
+    "dev": "node scripts/local/dev.mjs",
+    "dev:site": "pnpm --filter @red-clover/site dev",
+    "dev:cms": "pnpm --filter @red-clover/cms dev",
+    "seed:cms": "pnpm --filter @red-clover/cms seed",
+    "backfill:cms": "pnpm --filter @red-clover/cms backfill:editorial",
+    "upgrade:cms:accessibility": "pnpm --filter @red-clover/cms upgrade:accessibility",
+    "build:site": "pnpm --filter @red-clover/site build",
+    "preview:site": "pnpm --filter @red-clover/site preview",
+    "build:cms": "pnpm --filter @red-clover/cms build",
+    "typecheck": "pnpm --filter @red-clover/site typecheck && pnpm --filter @red-clover/cms typecheck",
+    "format": "prettier --write apps/site apps/cms infra",
+    "format:check": "prettier --check apps/site apps/cms infra",
+    "import:cms:staging": "pnpm --filter @red-clover/cms import:staging",
+    "test": "pnpm test:unit && pnpm test:aws && pnpm test:typecheck && pnpm docs:check",
+    "test:unit": "node --import tsx --test tests/content/*.test.mjs tests/site/*.test.ts apps/cms/tests/*.test.mjs tests/integration/safety.test.mjs",
+    "test:aws": "python3 -m unittest discover -s tests/aws -p 'test_*.py' -v",
+    "test:typecheck": "pnpm --filter @red-clover/cms exec tsc --project ../../tests/tsconfig.json",
+    "test:integration": "node --import tsx --test --test-concurrency=1 tests/integration/*.test.mjs",
+    "test:e2e": "playwright test",
+    "docs:check": "node scripts/docs/check.mjs"
+  },
+  "devDependencies": {
+    "prettier": "^3.8.1",
+    "prettier-plugin-astro": "^0.14.1",
+    "tsx": "4.23.15",
+    "@playwright/test": "1.65.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "dompurify@<3.4.17": "3.4.17",
+      "esbuild@<0.28.1": "0.28.1",
+      "sharp@<0.35.5": "0.35.5",
+      "zod@>=4.0.0 <4.6.6": "4.6.6"
+    },
+    "onlyBuiltDependencies": [
+      "sharp",
+      "esbuild"
+    ]
+  }
+}

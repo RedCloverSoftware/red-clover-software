@@ -1,0 +1,24 @@
+---
+import type { WorkSlide } from '../lib/gallery';
+import WorkImage from './WorkImage.astro';
+import styles from './WorkCarousel.module.css';
+const { slides } = Astro.props as { slides: WorkSlide[] };
+---
+<red-clover-carousel class={styles.viewer}>
+  <div class={styles.top}><span>Selected mobile work</span><span data-counter>{String(slides.length ? 1 : 0).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}</span></div>
+  <div class={styles.stage} role="group" aria-label="Portfolio screenshots">
+    {slides.map((slide, index) => <figure data-slide hidden={index !== 0}><WorkImage slide={slide} /><figcaption>{slide.name}</figcaption></figure>)}
+  </div>
+  <div class={styles.controls} data-controls hidden>
+    <button type="button" data-step="-1" aria-label="Previous screenshot">←</button>
+    <div class={styles.dots} role="group" aria-label="Choose a screenshot">
+      {slides.map((slide, index) => <button type="button" data-index={index} aria-label={`Show ${slide.name}`} aria-pressed={index === 0}></button>)}
+    </div>
+    <button type="button" data-step="1" aria-label="Next screenshot">→</button>
+    <button type="button" class={styles.pause} data-pause aria-pressed="false">Pause slideshow</button>
+  </div>
+</red-clover-carousel>
+<script>
+  import { registerWorkCarousel } from '../lib/workCarousel';
+  registerWorkCarousel();
+</script>

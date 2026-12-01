@@ -1,0 +1,26 @@
+.features { display: grid; border-top: 3px solid var(--border); }
+.features > div { border-bottom: 1px solid var(--rule); padding: 22px 8px 22px 0; }
+.features p, .steps p { max-width: 46ch; color: var(--text-muted); }
+.steps { display: grid; list-style: none; counter-reset: step; padding: 0; margin: 0; border: 3px solid var(--border); background: var(--surface); box-shadow: var(--shadow-md); }
+.steps li { padding: 22px; border-bottom: 1px solid var(--rule); counter-increment: step; }
+.steps li:last-child { border-bottom: 0; }
+.steps li::before { content: counter(step,decimal-leading-zero); display: block; font: 900 50px/.95 Archivo,sans-serif; font-variation-settings: 'wdth' 62; color: var(--plum); margin-bottom: 22px; }
+.faq { border-top: 3px solid var(--border); }
+.faq details { border-bottom: 2px solid var(--border); }
+.faq summary { cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 60px; font-weight: 800; font-size: 1.18rem; list-style: none; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary span { font: 700 26px 'JetBrains Mono',monospace; }
+.faq details[open] summary span { transform: rotate(45deg); }
+.faq p { max-width: 64ch; margin: 0 0 22px; }
+.callout { display: grid; gap: 24px 60px; }
+.callout :global(.rc-lede) { color: var(--text-muted); }
+.callout a { margin-top: 18px; }
+@container site (min-width: 768px) { .features { grid-template-columns: repeat(2,minmax(0,1fr)); } .steps { grid-template-columns: repeat(2,minmax(0,1fr)); } .steps li { border-right: 1px solid var(--rule); } }
+@container site (min-width: 1024px) { .features { grid-template-columns: repeat(3,minmax(0,1fr)); } .steps { grid-template-columns: repeat(4,minmax(0,1fr)); } .steps li { border-bottom: 0; } .callout { grid-template-columns: 5fr 4fr; align-items: center; } }
+.body { margin-bottom: 28px; }
+.action { margin-top: 24px; }
+.gallery { max-width: 660px; margin-inline: auto; }
+.callout { display: block; }
+.faq :global(.rc-prose) { padding-block: 8px 24px; }
+@container site (min-width: 1024px) { .callout :global(.rc-sectionhead) { grid-template-columns: 5fr 4fr; align-items: center; } }
+.statLink { display: flex; flex-direction: column; gap: 2px; color: inherit; min-height: 44px; }

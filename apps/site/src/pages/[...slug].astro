@@ -1,0 +1,15 @@
+---
+import ManagedPage from '../components/ManagedPage.astro';
+import { getPage, getPages, getSettings } from '../lib/cms';
+export async function getStaticPaths() {
+  const reserved = new Set(['/', '/about-us', '/work', '/blog', '/case-studies', '/contact-us', '/small-business', '/services', '/preview', '/privacy', '/404']);
+  return (await getPages()).filter(page => !reserved.has(page.pathname) && !/^\/services\/[^/]+$/.test(page.pathname) && !page.pathname.startsWith('/blog/') && !page.pathname.startsWith('/work/') && !page.pathname.startsWith('/case-studies/'))
+    .map(page => ({ params: { slug: page.pathname.replace(/^\//,'') }, props: { pathname:page.pathname } }));
+}
+const { pathname } = Astro.props as { pathname: string };
+const [page,settings] = await Promise.all([getPage(pathname),getSettings()]);
+// A static output cannot retain Astro.response.status on an S3 object. Fail the
+// build instead of publishing a 200 response containing a not-found page.
+if (!page) throw new Error(`Published page disappeared while building ${pathname}.`);
+---
+<ManagedPage page={page} settings={settings} pathname={page.pathname} defaults={{title:page.title}} parent={page.pathname.startsWith('/services/') ? {href:'/services',label:'Services'} : undefined} />

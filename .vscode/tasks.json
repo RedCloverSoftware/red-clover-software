@@ -1,0 +1,10 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Tests: fast offline", "type": "shell", "command": "pnpm test", "group": { "kind": "test", "isDefault": true }, "problemMatcher": [] },
+    { "label": "Tests: CDK contracts", "type": "shell", "command": "npm --prefix infra test", "group": "test", "problemMatcher": [] },
+    { "label": "Tests: browser (builds fixtures)", "type": "shell", "command": "pnpm test:e2e", "group": "test", "problemMatcher": [] },
+    { "label": "Types: applications", "type": "shell", "command": "pnpm typecheck", "problemMatcher": "$tsc" },
+    { "label": "Docs: local links", "type": "shell", "command": "pnpm docs:check", "problemMatcher": [] }
+  ]
+}

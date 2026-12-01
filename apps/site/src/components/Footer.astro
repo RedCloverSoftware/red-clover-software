@@ -1,0 +1,40 @@
+---
+import styles from './Footer.module.css';
+import type { FooterContent, Settings } from '../lib/types';
+import { resolveLink } from '../lib/navigation';
+const { settings, content } = Astro.props as { settings: Settings; content: FooterContent };
+const columns: NonNullable<FooterContent['columns']> = Array.isArray(content.columns) ? content.columns : [
+  {heading:'The studio',links:[{url:'/about-us',label:'About Red Clover'},{url:'/work',label:'Portfolio'},{url:'/case-studies',label:'Case Studies'}]},
+  {heading:'What I build',links:[{url:'/services/marketing-sites',label:'Marketing sites & ongoing support'},{url:'/services/web-apps',label:'Web & mobile apps'},{url:'/services/rescue',label:'Rescue & overflow'},{url:'/services/accessibility',label:'Accessibility & WCAG'}]},
+  {heading:'Different route',links:[{url:'/small-business',label:'Small business / Fast lane'},{url:'/about-us#agencies',label:'Agency partnerships'}]},
+  {heading:'Based on the South Shore',body:'{{location}}\nWorking remotely with teams in Canada and beyond.',showSocialLinks:true},
+];
+const signoff = content.signoff ?? 'Bring the hard one.';
+const invitation = content.invitation ?? "The first brainstorm is free. Send a few lines and we'll find a time.";
+const closingLine = content.closingLine ?? 'Built in Nova Scotia.';
+const useSun = signoff.trim().toLowerCase() === 'bring the hard one.';
+const bottomLink = resolveLink(content.bottomLink, {href:'/contact-us',label:'Contact'});
+---
+<footer class={styles.footer} data-theme="plum">
+  <div class="rc-container">
+    <div class={styles.top}>
+      {signoff && <p class:list={['rc-display-xl', styles.sign]}>{useSun ? signoff.slice(0,-1) : signoff}{useSun && <><span class="rc-sun" aria-hidden="true"></span><span class="rc-sr">.</span></>}</p>}
+      <div class={styles.reply}>
+        {settings.bookingStatus && <p class="rc-label"><span aria-hidden="true">● </span>{settings.bookingStatus}</p>}
+        {invitation && <p>{invitation}</p>}
+        <a class={styles.email} href={`mailto:${settings.contactEmail}`}>{settings.contactEmail}</a>
+        <a href={`mailto:${settings.contactEmail}`} class="rc-button">{content.emailButtonLabel || 'Email the studio'} <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+    <a href="/" class={styles.brand} aria-label={content.brandAriaLabel || `${content.brandText || 'Red Clover'}, home`}><img src="/assets/lockup-red-clover-dark.svg" width="344" height="48" alt="" /></a>
+    <div class={styles.columns}>
+      {columns.map(column => <div><h2 class="rc-label">{column.heading}</h2>
+        {column.links?.map(item => { const link = resolveLink(item, {href:'/',label:'Home'}); return <a href={link.href} title={link.title} rel={link.external ? 'noopener noreferrer' : undefined}>{link.label}</a>; })}
+        {column.body?.split('\n').filter(Boolean).map(line => <p>{line.replaceAll('{{location}}', settings.location)}</p>)}
+        {column.showSocialLinks && settings.linkedinUrl && <a href={settings.linkedinUrl} target="_blank" rel="noopener noreferrer">{content.linkedinLabel || 'LinkedIn'} ↗</a>}
+        {column.showSocialLinks && settings.instagramUrl && <a href={settings.instagramUrl} target="_blank" rel="noopener noreferrer">{content.instagramLabel || 'Instagram'} ↗</a>}
+      </div>)}
+    </div>
+    <div class={styles.bottom}><span>© {new Date().getFullYear()} {content.copyrightName || 'Red Clover Software'}</span>{closingLine && <span>{closingLine}</span>}<a href={bottomLink.href} title={bottomLink.title}>{bottomLink.label}</a><a href="/privacy">Privacy</a></div>
+  </div>
+</footer>

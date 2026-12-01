@@ -1,0 +1,24 @@
+.header { position: sticky; top: 0; z-index: 20; background: var(--paper); border-bottom: 3px solid var(--ink); }
+.bar { height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { display: inline-flex; align-items: center; min-height: 44px; min-width: 0; flex: none; color: var(--ink); text-decoration: none; }
+.brand img { display: block; width: clamp(174px, 55vw, 218px); height: auto; }
+.desktop, .actions, .fast { display: none; }
+.menu { position: relative; flex: none; }
+.menu summary { list-style: none; display: flex; gap: 12px; align-items: center; padding: 8px 10px; min-height: 44px; border: 3px solid var(--ink); background: var(--paper-raised); box-shadow: var(--shadow-sm); font: 700 12px 'JetBrains Mono', monospace; text-transform: uppercase; cursor: pointer; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu[open] summary span { transform: rotate(45deg); }
+.sheet { position: fixed; inset: 72px 0 auto; max-height: calc(100dvh - 72px); overflow-y: auto; padding: 24px 20px 40px; border-bottom: 3px solid var(--ink); background: var(--paper-raised); box-shadow: 0 12px 0 var(--plum); }
+.sheet a { display: flex; justify-content: space-between; align-items: center; min-height: 64px; border-bottom: 2px solid var(--ink); color: var(--ink); text-decoration: none; font-weight: 900; text-transform: uppercase; font-variation-settings: 'wdth' 62; font-size: clamp(28px, 9cqi, 48px); }
+.sheet small { font: 700 12px 'JetBrains Mono', monospace; }
+.sheet a[aria-current] { color: var(--plum); }
+@container site (min-width: 1024px) {
+  .bar { height: 76px; }
+  .brand img { width: clamp(210px, 18cqi, 250px); }
+  .desktop, .actions { display: flex; align-items: center; }
+  .desktop { gap: clamp(12px, 1.7cqi, 28px); margin-inline: auto; }
+  .desktop a { display: inline-flex; align-items: center; min-height: 44px; border-bottom: 3px solid transparent; font: 700 12px 'JetBrains Mono', monospace; text-transform: uppercase; text-decoration: none; color: var(--ink); white-space: nowrap; }
+  .desktop a[aria-current], .desktop a:hover { border-color: var(--plum); }
+  .contact { min-height: 44px; padding: 8px 11px; font-size: 12px; }
+  .menu { display: none; }
+}
+@container site (min-width: 1280px) { .fast { display: inline-flex; align-items: center; min-height: 44px; margin-right: 20px; font: 700 12px 'JetBrains Mono',monospace; white-space: nowrap; } }

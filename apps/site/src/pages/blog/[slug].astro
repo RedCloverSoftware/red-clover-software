@@ -1,0 +1,12 @@
+---
+import { getStudies } from '../../lib/cms';
+
+// Compatibility URLs only. Every public document now belongs to Case Studies;
+// this route never reads the archived Posts collection.
+export async function getStaticPaths() {
+  return (await getStudies()).filter(study => study.legacyPostSlug)
+    .map(study => ({ params: { slug: study.legacyPostSlug }, props: { target: `/work/${study.slug}` } }));
+}
+const { target } = Astro.props as { target: string };
+return Astro.redirect(target, 301);
+---

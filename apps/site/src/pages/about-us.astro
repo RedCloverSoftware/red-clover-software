@@ -1,0 +1,11 @@
+---
+import ManagedPage from '../components/ManagedPage.astro';
+import { getPage, getSettings } from '../lib/cms';
+const [page, settings] = await Promise.all([getPage('/about-us'), getSettings()]);
+---
+<ManagedPage page={page} settings={settings} pathname="/about-us" defaults={{
+  title:'About the studio', eyebrow:'The studio', headline:'Built on the South Shore.',
+  lede:'Red Clover Software is a developer-led web studio in Nova Scotia. You work directly with the person building your project, from the first brainstorm to hand-over.',
+  primaryHref:'/contact-us',primaryLabel:'Talk about a project',leadImageUrl:'/assets/south-shore.webp',leadImageAlt:'Harbour and colourful buildings on the South Shore of Nova Scotia',
+  metaDescription:"A developer-led web studio on Nova Scotia's South Shore. Work directly with the person building your project, from first brainstorm to hand-over. White-label partner for agencies.",shareImageUrl:'/og-about.png',
+}} />

@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHead from '../components/PageHead.astro';
+import { getSettings } from '../lib/cms';
+const settings = await getSettings();
+---
+<BaseLayout settings={settings} pathname="/privacy" title="Privacy · Red Clover Software" description="How Red Clover Software handles enquiries, optional website analytics and contact-form security.">
+  <PageHead heading="Privacy." eyebrow="Your information" lede="You can read this website and contact the studio without accepting analytics." />
+  <section class="rc-section"><div class="rc-container rc-prose rc-measure">
+    <h2>Contacting the studio</h2>
+    <p>The contact form sends your name, email address, optional company, message and the page you contacted us from to the studio using Amazon Simple Email Service. We use that information to respond to your enquiry and discuss your project. It is not sent to Google Analytics or used to sign you up for marketing.</p>
+    <p>Your enquiry may remain in our email records while we respond and manage the business relationship. To ask about your information or request its deletion, email <a href={`mailto:${settings.contactEmail}`}>{settings.contactEmail}</a>.</p>
+    <h2>Keeping the form safe</h2>
+    <p>The form uses Google reCAPTCHA to assess automated abuse. Its security script loads when you interact with the form, and a new verification runs when you submit. Google processes browser and network information, including your IP address and browser user agent, to make that assessment. We do not send your form message, name or email address to Google for this check.</p>
+    <p>Google processes this security information on our behalf under its <a href="https://cloud.google.com/terms/data-processing-addendum" rel="noopener noreferrer">Cloud Data Processing Addendum</a>. reCAPTCHA uses a necessary security cookie for risk analysis. You can use the email link instead if you do not want to use the form’s Google security check.</p>
+    <p>Our hosting and security services also process request information to operate and protect the site. Temporary hashed visitor and verification identifiers help limit repeated submissions; they are not added to analytics or used as customer profiles.</p>
+    <h2>Optional analytics</h2>
+    <p>If you choose to accept analytics, Google Tag Manager loads Google Analytics 4. It measures which public pages are read, meaningful case-study reading, the start of an enquiry, accepted form submissions and clicks on email links. An email-link click does not tell us whether you sent an email.</p>
+    <p>We send public page identifiers and fixed event labels, not names, email addresses, message text, mailto destinations or URL query strings. Analytics is not used on CMS editor previews. We do not enable advertising personalization or cross-device Google Signals.</p>
+    <p>Your analytics choice is stored in this browser for up to 180 days. After you accept, analytics cookies last up to 180 days without extending on each visit. A public case-study link may also be kept in this tab for 30 minutes after a meaningful read, so we can understand which studies preceded contact.</p>
+    <p>Analytics remains off until you accept it. When analytics is configured, the <strong>Analytics preferences</strong> control below lets you change your choice; declining stops future site analytics and removes accessible Google Analytics cookies and the saved case-study link. It cannot delete information already received by Google. Browser settings and blockers may also limit collection.</p>
+    <h2>Service providers</h2>
+    <p>Amazon Web Services provides website hosting and email delivery. Google provides form-abuse protection and, only if you accept it, analytics. These services process information under their own terms and privacy policies. Contact the studio if you have questions about the information used for your enquiry.</p>
+  </div></section>
+</BaseLayout>

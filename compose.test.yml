@@ -1,0 +1,17 @@
+name: red-clover-tests
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: red_clover_test
+      POSTGRES_USER: payload
+      POSTGRES_PASSWORD: payload
+    ports:
+      - '127.0.0.1:55432:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U payload -d red_clover_test']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    # No authoring data or host directory is mounted. `down --volumes` removes
+    # only this test project's anonymous Postgres volume.

@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/PageHead.astro';
+import ContentSections from '../../components/ContentSections.astro';
+import { getPage, getSettings, mediaUrl } from '../../lib/cms';
+import { pageSections } from '../../lib/pageSections';
+import { safeHref } from '../../lib/navigation';
+import { expandTokens } from '../../lib/contentTokens';
+import { breadcrumbSchema } from '../../lib/seo';
+
+const [currentPage, legacyPage, settings] = await Promise.all([getPage('/case-studies'), getPage('/blog'), getSettings()]);
+const rawPage = currentPage || legacyPage;
+const page = rawPage ? expandTokens(rawPage, settings) : undefined;
+const renamed = (text?: string) => text?.replace(/field notes/gi, 'Case Studies');
+const headline = page?.layoutVersion === 2 ? page.headline || page.title : !page?.headline || page.headline === 'What I am noticing.' ? 'Behind the build.' : renamed(page.headline)!;
+const defaultLede = 'The brief, the problem, the work, and the hand-over. Project stories from Red Clover Software.';
+const lede = page?.layoutVersion === 2 ? page.lede : !page?.lede || page.lede === 'Short technical notes for people making marketing, product and sales decisions: what changed, who it affects, and what to do about it.' ? defaultLede : page.lede;
+const primaryHref = safeHref(page?.primaryHref);
+const title = renamed(page?.metaTitle) || 'Case Studies · Red Clover Software';
+const share = page?.shareImage;
+const schema = page?.showHero === false ? undefined : breadcrumbSchema('/case-studies', renamed(page?.title) || 'Case Studies', Astro.site || 'https://redcloversoftware.ca');
+---
+<BaseLayout settings={settings} pathname="/case-studies" title={title} description={page?.metaDescription || defaultLede} image={mediaUrl(share) || '/og-work.png'} imageAlt={share?.alt || undefined} imageWidth={share?.width || undefined} imageHeight={share?.height || undefined} schema={schema}>
+  <PageHead showHero={page?.showHero !== false} eyebrow={renamed(page?.eyebrow) ?? 'Case Studies'} breadcrumbLabel={renamed(page?.title) || 'Case Studies'} heading={headline} lede={lede} primary={primaryHref && page?.primaryLabel ? { href: primaryHref, label: page.primaryLabel } : undefined} image={mediaUrl(page?.leadImage)} imageAlt={page?.leadImage?.alt || ''} imageWidth={page?.leadImage?.width} imageHeight={page?.leadImage?.height} />
+  <div data-preview-sections><ContentSections sections={pageSections(page, settings, '/case-studies')} page={page} settings={settings} /></div>
+</BaseLayout>

@@ -1,0 +1,96 @@
+---
+import { publicMediaCrossOrigin } from '../lib/contentUrls';
+import type { Page, Section, Settings, Module } from '../lib/types';
+import { markdownToHtml } from '../lib/markdown';
+import { getPage, getPages, getStudies, getSettings, mediaUrl } from '../lib/cms';
+import { safeHref } from '../lib/navigation';
+import { services } from '../lib/content';
+import { sectionGallerySlides } from '../lib/gallery';
+import { headingContext } from '../lib/headings';
+import { unifyStudyListings } from '../../../../packages/content/page-sections.mjs';
+import { expandTokens } from '../lib/contentTokens';
+import SectionHeading from './SectionHeading.astro';
+import StudioNotes from './StudioNotes.astro';
+import WorkCarousel from './WorkCarousel.astro';
+import WorkImage from './WorkImage.astro';
+import ContactForm from './ContactForm.astro';
+import styles from './ContentSections.module.css';
+import homeStyles from '../pages/Home.module.css';
+import coreStyles from '../pages/Core.module.css';
+const { sections: suppliedSections = [], settings: suppliedSettings, allowFallbacks = false } = Astro.props as { sections?: Section[]; page?: Page; settings?: Settings; allowFallbacks?: boolean };
+const settings = suppliedSettings || await getSettings();
+const sections = expandTokens(unifyStudyListings(suppliedSections),settings);
+const has = (kind: Section['blockType']) => sections.some(section => section.blockType === kind);
+const [pages, studies, home] = await Promise.all([
+  has('serviceCards') ? getPages() : Promise.resolve([]),
+  has('caseStudies') ? getStudies() : Promise.resolve([]),
+  has('gallery') ? getPage('/') : Promise.resolve(undefined),
+]);
+const publishedServices = pages.filter(candidate => candidate.pathname.startsWith('/services/') && !candidate.serviceCard?.hidden)
+  .sort((a,b) => (a.serviceCard?.order ?? 0) - (b.serviceCard?.order ?? 0) || a.title.localeCompare(b.title));
+const serviceSource: Page[] = pages.length || !allowFallbacks ? publishedServices : services.map(service => ({
+  title: service.title, pathname: `/services/${service.slug}`, lede: service.short,
+  serviceCard: {heading:service.title,description:service.short,label:service.verb},
+}));
+const orderedStudies = [...studies].sort((a,b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''));
+const limit = <T,>(items: T[], count?: number) => count && count > 0 ? items.slice(0, count) : items;
+const replaceTokens = (text?: string) => expandTokens(text,settings);
+const href = (value?:string) => safeHref(replaceTokens(value));
+function cards(section: Section) {
+  const selected = section.serviceMode !== 'selected' ? serviceSource : (section.servicePaths || []).flatMap(({pathname}) => serviceSource.filter(service => service.pathname === pathname));
+  return expandTokens([...selected.map(service => {
+    const legacy = service.layoutVersion === 2 ? undefined : service.modules?.services as Module | undefined;
+    return {title:service.serviceCard?.heading ?? legacy?.heading ?? service.title, description:service.serviceCard?.description ?? legacy?.lede ?? service.lede, label:service.serviceCard?.label ?? legacy?.label ?? 'Explore the service', href:service.pathname};
+  }), ...(section.items || [])],settings);
+}
+---
+{sections.map((section, index) => {
+  const sectionId = section.anchor || `section-${section.id || index + 1}`;
+  const slides = section.blockType === 'gallery' ? sectionGallerySlides(section,home || (allowFallbacks ? {title:'Home',pathname:'/',portfolioGallery:{mode:'site'}} : undefined)) : [];
+  const hasAside = !!section.aside && (['heading','lede','body'].some(key => Boolean(section.aside?.[key as keyof Module])) || !!(section.aside.label && href(section.aside.href)));
+  const hasSidebar = hasAside || (!!section.showTeasers && slides.length > 1);
+  return section.blockType === 'contactForm' ? <ContactForm section={section} settings={settings} id={sectionId} /> : section.blockType === 'ticker' ? (
+    <div class={homeStyles.ticker} id={section.anchor} data-section-type="ticker" data-section-id={section.id} aria-hidden="true"><div class="rc-container">{section.items?.map((item,i) => <><span data-ticker-extra={i > 1 ? '1' : undefined}>{item.label ?? item.title}</span>{i < (section.items?.length || 0) - 1 && <img data-ticker-extra={i > 0 ? '1' : undefined} src="/assets/mark-ticker.svg" width="16" height="16" alt="" />}</>)}</div></div>
+  ) : section.variant === 'feature' ? (
+    <section id={section.anchor} class:list={['rc-section',homeStyles.accessibilitySection]} data-theme={section.theme === 'ink' ? 'ink' : undefined} data-section-type={section.blockType} data-section-id={section.id}>
+      <div class="rc-container"><div class={homeStyles.accessibilityFrame}>
+        <div class={homeStyles.accessibilityIntro}>
+          {section.heading && <h2 class="rc-display-l"><span class="rc-eyebrow" data-heading-context>{headingContext(section.eyebrow)}</span><span data-heading-text>{section.heading}</span></h2>}
+          {section.intro && <p class="rc-lede">{section.intro}</p>}
+          {section.body && <div class="rc-prose" set:html={markdownToHtml(replaceTokens(section.body))} />}
+          {section.label && href(section.href) && <a class="rc-arrowlink" href={href(section.href)}>{section.label} <span aria-hidden="true">→</span></a>}
+        </div>
+        <ol class={homeStyles.accessibilitySteps}>{section.items?.map(item => <li><h3 class="rc-heading">{item.title}</h3><p>{item.description}</p>{item.label && href(item.href) && <a class="rc-arrowlink" href={href(item.href)}>{item.label} <span aria-hidden="true">→</span></a>}</li>)}</ol>
+      </div></div>
+    </section>
+  ) : (
+    <section id={section.anchor} class="rc-section" data-theme={section.theme === 'ink' ? 'ink' : undefined} data-section-type={section.blockType} data-section-id={section.id}>
+      <div class:list={['rc-container', section.blockType === 'callout' && styles.callout]}>
+        <SectionHeading section={section} />
+        {section.body && <div class:list={['rc-prose','rc-measure',styles.body]} set:html={markdownToHtml(replaceTokens(section.body))} />}
+        {section.blockType === 'features' && <div class={styles.features}>{section.items?.map(item => <div><h3 class="rc-heading">{item.title}</h3>{item.description && <p>{item.description}</p>}{item.label && href(item.href) && <a class="rc-arrowlink" href={href(item.href)}>{item.label} <span aria-hidden="true">→</span></a>}</div>)}</div>}
+        {section.blockType === 'steps' && <ol class={homeStyles.process}>{section.items?.map(item => <li><h3 class="rc-heading">{item.title}</h3>{item.description && <p>{item.description}</p>}{item.label && href(item.href) && <a class="rc-arrowlink" href={href(item.href)}>{item.label} <span aria-hidden="true">→</span></a>}</li>)}</ol>}
+        {section.blockType === 'stats' && <div class={homeStyles.stats}>{section.items?.map(item => <div>{href(item.href) ? <a class={styles.statLink} href={href(item.href)}><b>{item.label}</b><span>{item.title}</span></a> : <><b>{item.label}</b><span>{item.title}</span></>}{item.description && <p>{item.description}</p>}</div>)}</div>}
+        {section.blockType === 'faq' && <div class={styles.faq}>{section.items?.map(item => <details><summary>{item.question}<span aria-hidden="true">+</span></summary><div class="rc-prose" set:html={markdownToHtml(item.answer)} /></details>)}</div>}
+        {section.blockType === 'gallery' && slides.length > 0 && <div class:list={[hasSidebar ? homeStyles.workGrid : styles.gallery]}>
+          <WorkCarousel slides={slides} />
+          {hasSidebar && <div class={homeStyles.workIntro}>
+            {section.aside?.heading && <h3 class="rc-display-l"><span class="rc-eyebrow" data-heading-context>{headingContext(section.aside?.eyebrow)}</span><span data-heading-text>{section.aside?.heading}</span></h3>}
+            {section.aside?.lede && <p>{section.aside?.lede}</p>}
+            {section.aside?.body && <div class="rc-prose" set:html={markdownToHtml(replaceTokens(section.aside?.body))} />}
+            {section.aside?.label && href(section.aside?.href) && <a class="rc-arrowlink" href={href(section.aside?.href)}>{section.aside?.label} <span aria-hidden="true">→</span></a>}
+            {section.showTeasers && <div class={homeStyles.workTeasers}>{slides.slice(1,3).map(slide => <figure><WorkImage slide={slide} /><figcaption class="rc-label">{slide.name}</figcaption></figure>)}</div>}
+          </div>}
+        </div>}
+        {section.blockType === 'serviceCards' && <div class={homeStyles.services}>{cards(section).map((card,i) => href(card.href) ? <a class:list={[homeStyles.service, card.href === '/small-business' && homeStyles.fast]} href={href(card.href)}><span class={homeStyles.num} aria-hidden="true">{String(i+1).padStart(2,'0')}</span><h3 class="rc-heading">{card.title}</h3>{card.description && <p>{card.description}</p>}<span class={homeStyles.serviceEnd}><span>{card.label || 'Learn more'}</span><span aria-hidden="true">→</span></span></a> : <article class={homeStyles.service}><h3 class="rc-heading">{card.title}</h3><p>{card.description}</p></article>)}</div>}
+        {section.blockType === 'products' && <div class={coreStyles.products}>{section.products?.map((product,i) => <article class:list={[coreStyles.product,i % 2 ? coreStyles.reverse : undefined]}>
+          <div class={coreStyles.productVisual}>{mediaUrl(product.image) ? <img crossorigin={publicMediaCrossOrigin(mediaUrl(product.image))} src={mediaUrl(product.image)} alt={product.image?.alt || ''} loading="lazy" decoding="async" width={product.image?.width || 900} height={product.image?.height || 700} /> : <div class={coreStyles.productPoster} aria-label={`${product.name} graphic`} role="img"><span class="rc-label">Red Clover / Product {String(i+1).padStart(2,'0')}</span><strong>{product.name}</strong><span class={coreStyles.posterLine}></span><span class="rc-label">Independent software</span></div>}</div>
+          <div class={coreStyles.productText}><h3 class="rc-display-l">{product.name}</h3><p>{product.story}</p>{Boolean(product.technicalNotes?.length) && <div class={coreStyles.tech}><span class="rc-label">Under the hood</span><ul>{product.technicalNotes?.map(note => <li><span aria-hidden="true">▣</span>{note.label}</li>)}</ul></div>}{href(product.externalUrl) && <a class="rc-arrowlink" href={href(product.externalUrl)} target="_blank" rel="noopener noreferrer">Visit {product.name} <span aria-hidden="true">↗</span></a>}</div>
+        </article>)}</div>}
+        {section.blockType === 'caseStudies' && (orderedStudies.length ? <div class={coreStyles.studyGrid}>{limit(orderedStudies,section.limit).map(study => <a href={`/work/${study.slug}`} class={coreStyles.studyCard}><span class="rc-label">{study.nameWithheld ? 'Name withheld' : study.sector || 'Case study'}</span><h3 class="rc-heading">{study.title}</h3><p>{study.summary}</p><span class="rc-label">{section.actionLabel || 'Read the case study'} →</span></a>)}</div> : (section.emptyHeading || section.emptyBody) && <div class={coreStyles.empty}>{section.emptyHeading && <h3 class="rc-heading">{section.emptyHeading}</h3>}{section.emptyBody && <p>{section.emptyBody}</p>}</div>)}
+        {section.blockType === 'studioNotes' && <StudioNotes settings={settings} notes={section.notesSource === 'custom' ? section.notes || [] : undefined} compact={section.compact} />}
+        {section.label && href(section.href) && <div class={styles.action}><a class={section.blockType === 'callout' ? 'rc-button' : 'rc-arrowlink'} href={href(section.href)}>{section.label} <span aria-hidden="true">→</span></a></div>}
+      </div>
+    </section>
+  );
+})}

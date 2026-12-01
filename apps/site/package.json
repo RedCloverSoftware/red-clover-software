@@ -1,0 +1,17 @@
+{
+  "name": "@red-clover/site",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "astro dev --host 127.0.0.1 --port 4321", "build": "astro build", "preview": "astro preview --host 127.0.0.1 --port 4321", "typecheck": "astro check" },
+  "dependencies": {
+    "@astrojs/check": "^0.9.9",
+    "@astrojs/rss": "^4.0.9",
+    "@astrojs/sitemap": "^3.2.1",
+    "@payloadcms/live-preview": "3.93.0",
+    "astro": "7.4.11",
+    "marked": "^15.0.7",
+    "sanitize-html": "2.18.1"
+  },
+  "devDependencies": { "@types/sanitize-html": "^2.16.1", "typescript": "^5.7.3" },
+  "engines": { "node": "^22.23.5 || ^24.22.3 || >=26.0.0" }
+}

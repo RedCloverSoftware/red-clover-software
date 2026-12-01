@@ -1,0 +1,41 @@
+---
+import styles from './Header.module.css';
+import type { HeaderContent } from '../lib/types';
+import { resolveLink } from '../lib/navigation';
+const { pathname, content } = Astro.props as { pathname: string; content: HeaderContent };
+const defaults = [
+  {href:'/services',label:'Services'}, {href:'/work',label:'Portfolio'},
+  {href:'/about-us',label:'Studio'}, {href:'/case-studies',label:'Case Studies'},
+];
+const links = Array.isArray(content.navigation) ? content.navigation.map((link, i) => resolveLink(link, defaults[i] || {href:'/',label:'Home'})) : defaults.map(link => resolveLink(undefined, link));
+const fast = resolveLink(content.fastLaneLink, {href:'/small-business',label:'Small business?'});
+const contact = resolveLink(content.contactLink, {href:'/contact-us',label:'Get in touch'});
+const active = (href: string) => href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`) || (href === '/case-studies' && pathname.startsWith('/work/'));
+const brandText = content.brandText || 'Red Clover Software';
+---
+<header class={styles.header}>
+  <div class:list={['rc-container', styles.bar]}>
+    <a href="/" class={styles.brand} aria-label={content.brandAriaLabel || `${brandText}, home`}>
+      <img src="/assets/lockup-red-clover.svg" width="344" height="48" alt="" />
+    </a>
+    <nav class={styles.desktop} aria-label="Primary navigation">
+      {links.map(link => <a href={link.href} title={link.title} aria-current={active(link.href) ? 'page' : undefined} rel={link.external ? 'noopener noreferrer' : undefined}>{link.label}</a>)}
+    </nav>
+    <div class={styles.actions}>
+      <a href={fast.href} title={fast.title} class={styles.fast} rel={fast.external ? 'noopener noreferrer' : undefined}>{fast.label}</a>
+      <a href={contact.href} title={contact.title} class:list={['rc-button', styles.contact]} rel={contact.external ? 'noopener noreferrer' : undefined}>{contact.label} <span aria-hidden="true">→</span></a>
+    </div>
+    <details class={styles.menu}>
+      <summary>{content.menuLabel || 'Menu'} <span aria-hidden="true">+</span></summary>
+      <nav class={styles.sheet} aria-label="Mobile navigation">
+        {links.map((link, i) => <a href={link.href} title={link.title} aria-current={active(link.href) ? 'page' : undefined} rel={link.external ? 'noopener noreferrer' : undefined}><span>{link.label}</span><small>{String(i + 1).padStart(2,'0')}</small></a>)}
+        <a href={fast.href} title={fast.title}><span>{content.mobileFastLaneLabel || fast.label}</span><small>{String(links.length + 1).padStart(2,'0')}</small></a>
+        <a href={contact.href} title={contact.title}><span>{content.mobileContactLabel || contact.label}</span><small>{String(links.length + 2).padStart(2,'0')}</small></a>
+      </nav>
+    </details>
+  </div>
+</header>
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>('header details');
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && menu?.open) { menu.open = false; menu.querySelector('summary')?.focus(); } });
+</script>

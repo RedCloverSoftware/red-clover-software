@@ -1,0 +1,91 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+.cursor/
+*.swp
+*.swo
+
+# Env / secrets
+.env.*
+**/.env.*
+.env
+.env.local
+.env.production
+.env.development.local
+.env.test.local
+.env.production.local
+!.env.example
+!**/.env.example
+*.pem
+*.key
+
+apps/site/.env.local
+apps/site/.env.production
+apps/cms/.env
+apps/cms/.env.local
+apps/cms/.env.production
+apps/cms/test.env
+
+# Build / cache
+.next/
+out/
+dist/
+build/
+coverage/
+.cache/
+cache/
+tmp/
+temp/
+.turbo/
+*.tsbuildinfo
+__pycache__/
+*.py[cod]
+playwright-report/
+test-results/
+apps/site/dist-test/
+
+# Astro
+apps/site/.astro/
+apps/site/dist/
+
+# Next / Payload
+apps/cms/.next/
+apps/cms/out/
+# Commit generated Payload types and all migrations for clean CI checkouts.
+apps/cms/media/
+
+# Prepared DNS cutover files are generated from live Route 53 state.
+site-dns-cutover.json
+site-dns-current.json
+
+# Database Dumps
+*.sql
+!scripts/aws/security-db-metadata.sql
+*.dump
+# Local contact preview messages and staging import backups may contain personal data.
+.local/
+staging-backups/
+
+# Infrastructure (AWS CDK)
+infra/cdk.out/
+infra/cdk.context.json
+infra/.jsii
+
+# Optional Docker override
+docker-compose.override.yml

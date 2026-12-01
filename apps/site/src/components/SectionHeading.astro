@@ -1,0 +1,9 @@
+---
+import { headingContext } from '../lib/headings';
+import type { Section } from '../lib/types';
+const { section } = Astro.props as {section: Section};
+---
+{(section.heading || section.intro) && <div class="rc-sectionhead">
+  {section.heading && <div><h2 class="rc-display-l"><span class="rc-eyebrow" data-heading-context>{headingContext(section.eyebrow)}</span><span data-heading-text>{section.heading}</span></h2></div>}
+  {section.intro && <p class="rc-lede">{section.intro}</p>}
+</div>}

@@ -1,0 +1,41 @@
+---
+import { publicMediaCrossOrigin } from '../lib/contentUrls';
+import { headingContext } from '../lib/headings';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ContentSections from '../components/ContentSections.astro';
+import { getPage, getSettings, mediaUrl } from '../lib/cms';
+import { pageSections } from '../lib/pageSections';
+import { pageTitle } from '../lib/content';
+import { expandTokens } from '../lib/contentTokens';
+import type { HeroLink } from '../lib/types';
+import { safeHref } from '../lib/navigation';
+import styles from './Home.module.css';
+const [page, settings] = await Promise.all([getPage('/'), getSettings()]);
+const heading = expandTokens(page ? page.headline || page.title : 'Precision software.',settings);
+const lede = page ? page.lede : 'Websites, web and mobile apps, and project rescue for marketing teams and agencies. It starts with a free brainstorm call. No pitch, just ideas.';
+const tokens = (value?:string) => expandTokens(value,settings);
+const actionHref = safeHref(tokens(page ? page.primaryHref : '/contact-us'));
+const actionLabel = page ? page.primaryLabel : 'Start a free brainstorm';
+const heroLinks = page?.layoutVersion === 2 ? page.heroLinks || [] : page?.heroLinks ?? (page?.modules?.heroLinks as HeroLink[] | undefined) ?? [{label:'Email instead',url:'mailto:{{email}}'},{label:'Small business? Take the Fast lane',url:'/small-business'}];
+const image = mediaUrl(page?.leadImage);
+const showHero = page?.showHero !== false;
+const shareImage = mediaUrl(page?.shareImage) || image || (!page ? '/og-home.png' : undefined);
+const shareMeta = mediaUrl(page?.shareImage) ? page?.shareImage : page?.leadImage;
+---
+<BaseLayout settings={settings} pathname="/" title={tokens(page?.metaTitle || (page ? pageTitle(page.title) : 'Red Clover Software · Web development studio in Nova Scotia')) || pageTitle('Home')} description={tokens(page?.metaDescription || (page ? page.lede || page.title : "Websites, web and mobile apps, and project rescue for marketing teams and agencies. Developer-led, based on Nova Scotia's South Shore and working worldwide. Start with a free brainstorm call.")) || 'Web and software development from Nova Scotia.'} image={shareImage} imageAlt={shareMeta?.alt || undefined} imageWidth={shareMeta?.width || undefined} imageHeight={shareMeta?.height || undefined}>
+  <h1 class="rc-sr" data-preview-hidden-hero-heading hidden={showHero}>{heading}</h1>
+  <section class={styles.hero} data-clover-hero data-preview-hero hidden={!showHero}>
+    <div class={styles.heroArt} data-hero-art aria-hidden="true"></div>
+    <div class:list={['rc-container', styles.heroGrid]}>
+      <h1 class:list={['rc-display-xxl', styles.heroTitle]} data-hero-title><span class="rc-eyebrow" data-live-field="eyebrow">{headingContext(tokens(page ? page.eyebrow : 'Developer-led studio · South Shore, Nova Scotia'))}</span><span data-live-field="headline">{heading === 'Precision software.' ? <>Precision<br />software<span class="rc-sun" aria-hidden="true"></span><span class="rc-sr">.</span></> : heading}</span></h1>
+      <div class={styles.heroAside} data-hero-aside><p class="rc-lede" data-live-field="lede" hidden={!lede}>{tokens(lede)}</p><a href={actionHref} class="rc-button" data-live-link="primary" hidden={!actionHref || !actionLabel}><span data-live-primary-label>{tokens(actionLabel)}</span><span aria-hidden="true">→</span></a><div class={styles.heroLinks} data-preview-hero-links>{heroLinks.map(link => safeHref(tokens(link.url)) && <a class="rc-arrowlink" href={safeHref(tokens(link.url))}>{tokens(link.label)} <span aria-hidden="true">→</span></a>)}</div></div>
+    </div>
+    <div class="rc-container"><img class={styles.heroImage} crossorigin={publicMediaCrossOrigin(image)} src={image} alt={page?.leadImage?.alt || ''} width={page?.leadImage?.width || 1248} height={page?.leadImage?.height || 700} decoding="async" data-live-image="leadImage" hidden={!image} /></div>
+  </section>
+  <div data-preview-sections><ContentSections sections={pageSections(page,settings,'/')} page={page} settings={settings} allowFallbacks={!page} /></div>
+  <script>
+    import { mountCloverHero } from '../hero/cloverHero';
+    const hero = document.querySelector<HTMLElement>('[data-clover-hero]');
+    if (hero) mountCloverHero(hero);
+  </script>
+</BaseLayout>

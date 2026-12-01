@@ -1,0 +1,16 @@
+.footer { padding-block: 72px 24px; border-top: 3px solid var(--ink); }
+.top { display: grid; gap: 32px; align-items: end; padding-bottom: 64px; border-bottom: 2px solid var(--rule); }
+.sign { max-width: 9ch; }
+.reply { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; min-width: 0; max-width: 44ch; }
+.reply p { margin: 0; }
+.email { font: 700 clamp(12px, 2.3cqi, 18px)/1.5 'JetBrains Mono', monospace; max-width: 100%; white-space: nowrap; }
+@container site (max-width: 280px) { .email { overflow-wrap: anywhere; white-space: normal; } }
+.brand { display: inline-flex; align-items: center; margin-top: 40px; min-height: 44px; color: var(--paper); text-decoration: none; }
+.brand img { display: block; width: clamp(200px, 58vw, 270px); height: auto; }
+.columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 36px 20px; padding-block: 48px; }
+.columns > div { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.columns h2 { margin: 0 0 8px; color: var(--text-muted); }
+.columns p { margin: 0; color: var(--text-muted); }
+.columns a { min-height: 30px; }
+.bottom { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; padding-top: 22px; border-top: 1px solid var(--rule); font: 400 12px/1.6 'JetBrains Mono', monospace; }
+@container site (min-width: 768px) { .top { grid-template-columns: 3fr 2fr; } .columns { grid-template-columns: repeat(4,minmax(0,1fr)); } }

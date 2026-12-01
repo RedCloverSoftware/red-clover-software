@@ -1,0 +1,32 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import SeoHead from '../components/SeoHead.astro';
+import Analytics from '../components/Analytics.astro';
+import type { Settings } from '../lib/types';
+import { getHeader, getFooter } from '../lib/cms';
+interface Props { settings: Settings; pathname: string; title: string; description: string; image?: string; imageAlt?: string; imageWidth?: number; imageHeight?: number; modifiedAt?: string; type?: 'website' | 'article'; publishedAt?: string; schema?: Record<string, unknown>; noindex?: boolean; }
+const { settings, pathname, title, description, image, imageAlt, imageWidth, imageHeight, modifiedAt, type, publishedAt, schema, noindex } = Astro.props as Props;
+const [header, footer] = await Promise.all([getHeader(), getFooter()]);
+---
+<!doctype html>
+<html lang="en">
+  <head><SeoHead title={title} description={description} pathname={pathname} image={image} imageAlt={imageAlt} imageWidth={imageWidth} imageHeight={imageHeight} modifiedAt={modifiedAt} type={type} publishedAt={publishedAt} schema={schema} noindex={noindex} contactEmail={settings.contactEmail} /></head>
+  <body data-preview-cms={import.meta.env.PUBLIC_CMS_URL || import.meta.env.CMS_URL || 'http://127.0.0.1:3000'}>
+    <div class="rc-site">
+      <a class="rc-skip" href="#main">Skip to content</a>
+      <Header pathname={pathname} content={header} />
+      <main id="main"><slot /></main>
+      <Footer settings={settings} content={footer} />
+    </div>
+    <Analytics pathname={pathname} noindex={noindex} />
+    <script>
+      if ((window.parent !== window || window.opener) && new URLSearchParams(location.search).get('livePreview') === '1') {
+        import('../preview/live')
+          .then(({startPreview}) => startPreview(document.body.dataset.previewCms || 'http://127.0.0.1:3000'))
+          .catch(error => console.error('Payload live preview could not start:', error));
+      }
+    </script>
+  </body>
+</html>

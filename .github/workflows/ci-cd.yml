@@ -1,0 +1,349 @@
+name: Business CI and release
+run-name: Red Clover ${{ inputs.mode || github.event_name }} ${{ inputs.bootstrap_id || github.ref_name }}
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Validate, inventory an existing deployment, inspect release access or roll out'
+        type: choice
+        options: [checks-only, inventory, inspect, auto, full, site-only]
+        default: checks-only
+        required: true
+      bootstrap_id:
+        description: Optional first-run identifier set by bootstrap.py
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+# Serialize every production run, including its checks. Never cancel migrations
+# when a newer commit arrives. GitHub may replace an older pending run.
+concurrency:
+  group: >-
+    ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) ||
+        (github.ref == 'refs/heads/main' && vars.CICD_ENABLED == 'true' && vars.CICD_REPOSITORY == github.repository &&
+         ((github.event_name == 'push' && vars.AUTO_DEPLOY == 'true') ||
+          (github.event_name == 'workflow_dispatch' && inputs.mode != 'checks-only'))) && 'production' ||
+        format('checks-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CI: 'true'
+  NEXT_TELEMETRY_DISABLED: '1'
+  ASTRO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    # Fresh per-job storage; never the local authoring DB or production RDS.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: red_clover_test
+          POSTGRES_USER: payload
+          POSTGRES_PASSWORD: payload
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U payload -d red_clover_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Verify business repository configuration
+        env:
+          ENABLED: ${{ vars.CICD_ENABLED }}
+          EXPECTED: ${{ vars.CICD_REPOSITORY }}
+        run: test "$ENABLED" = true && test "$EXPECTED" = "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - name: Activate pinned pnpm
+        run: corepack enable && corepack prepare pnpm@10.34.9 --activate
+      - name: Install locked application dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install locked infrastructure dependencies
+        run: npm --prefix infra ci
+      - name: Fast application, release-safety and documentation regressions
+        run: pnpm test
+      - name: Infrastructure security contracts (no AWS calls)
+        run: npm --prefix infra test
+      - name: Real migrations, publication access and concurrent delivery budgets
+        run: pnpm test:integration
+        env:
+          TEST_DATABASE_URL: postgres://payload:payload@127.0.0.1:5432/red_clover_test
+          TEST_DATABASE_RESET: red_clover_test
+      - name: Audit application dependencies
+        run: pnpm audit --audit-level=high
+      - name: Audit infrastructure dependencies
+        run: npm --prefix infra audit --audit-level=high
+      - name: Check application types
+        run: pnpm typecheck
+      - name: Check infrastructure types
+        run: npm --prefix infra run build
+      - name: Install Chromium for browser regressions
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Build and test fixture-backed public site
+        # The harness requires CMS content and isolates output in dist-test.
+        # It mocks external delivery, never the browser form code or Astro renderer.
+        run: pnpm test:e2e
+      - name: Build CMS with disposable build configuration
+        run: PAYLOAD_SECRET="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')" pnpm build:cms
+        env:
+          DATABASE_URL: postgres://payload:payload@127.0.0.1:5432/payload
+          CMS_PUBLIC_URL: https://cms.build.invalid
+          SITE_BASE_URL: https://site.build.invalid
+          # Compile-only config needs a readable CA file; Docker installs the
+          # actual RDS bundle. This build does not verify a database TLS session.
+          DB_CA_FILE: /etc/ssl/certs/ca-certificates.crt
+      - name: Preserve browser failure evidence
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: browser-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  inspect:
+    name: Inspect production
+    needs: validate
+    if: >-
+      vars.CICD_ENABLED == 'true' && vars.CICD_REPOSITORY == github.repository &&
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'push' && vars.AUTO_DEPLOY == 'true') ||
+       (github.event_name == 'workflow_dispatch' && inputs.mode != 'checks-only'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production-inspect
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      CICD_REPOSITORY: ${{ vars.CICD_REPOSITORY }}
+      AWS_REGION: us-east-1
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      AWS_STACK_NAME: ${{ vars.AWS_STACK_NAME }}
+      AWS_STACK_ID: ${{ vars.AWS_STACK_ID }}
+      AWS_EXPECTED_ROLE_ARN: ${{ vars.AWS_EXPECTED_ROLE_ARN }}
+      MODE: ${{ inputs.mode || 'auto' }}
+    outputs:
+      mode: ${{ steps.inspect.outputs.mode }}
+      previous_tag: ${{ steps.inspect.outputs.previous_tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/production-credentials
+      - id: inspect
+        run: python3 scripts/aws/ci-release.py --phase inspect --mode "$MODE"
+      - name: Rollout decision full
+        if: env.MODE == 'auto' && steps.inspect.outputs.mode == 'full'
+        run: echo 'The CMS image and site require release.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Rollout decision site-only
+        if: env.MODE == 'auto' && steps.inspect.outputs.mode == 'site-only'
+        run: echo 'The installed CMS matches. The site requires publication.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Rollout decision unchanged
+        if: env.MODE == 'auto' && steps.inspect.outputs.mode == 'unchanged'
+        run: echo 'Both deployed source fingerprints match.' >> "$GITHUB_STEP_SUMMARY"
+
+  role-check:
+    name: Check ${{ matrix.purpose }} role
+    needs: inspect
+    if: needs.inspect.outputs.mode == 'inspect'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - purpose: CMS
+            environment: production
+          - purpose: publishing
+            environment: production-publish
+    environment: ${{ matrix.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      CICD_REPOSITORY: ${{ vars.CICD_REPOSITORY }}
+      AWS_REGION: us-east-1
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      AWS_STACK_NAME: ${{ vars.AWS_STACK_NAME }}
+      AWS_STACK_ID: ${{ vars.AWS_STACK_ID }}
+      AWS_EXPECTED_ROLE_ARN: ${{ vars.AWS_EXPECTED_ROLE_ARN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/production-credentials
+      - run: python3 scripts/aws/ci-release.py --phase identity --mode inspect
+
+  image:
+    name: Build CMS image
+    needs: inspect
+    if: needs.inspect.outputs.mode == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    outputs:
+      artifact: ${{ steps.receipt.outputs.artifact-id }}
+      digest: ${{ steps.pack.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: pack
+        shell: bash
+        run: |
+          docker build --pull --platform linux/amd64 -f Dockerfile.cms -t red-clover-cms:ci .
+          docker save red-clover-cms:ci | gzip -1 > "$RUNNER_TEMP/cms.tar.gz"
+          echo "digest=$(sha256sum "$RUNNER_TEMP/cms.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - id: receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cms-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/cms.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  cms:
+    name: Release CMS
+    needs: [inspect, image]
+    if: >-
+      !cancelled() && needs.inspect.result == 'success' &&
+      ((needs.inspect.outputs.mode == 'full' && needs.image.result == 'success') ||
+       (needs.inspect.outputs.mode == 'site-only' && needs.image.result == 'skipped'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      CICD_REPOSITORY: ${{ vars.CICD_REPOSITORY }}
+      AWS_REGION: us-east-1
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      AWS_STACK_NAME: ${{ vars.AWS_STACK_NAME }}
+      AWS_STACK_ID: ${{ vars.AWS_STACK_ID }}
+      AWS_EXPECTED_ROLE_ARN: ${{ vars.AWS_EXPECTED_ROLE_ARN }}
+      AWS_CFN_RELEASE_ROLE_ARN: ${{ vars.AWS_CFN_RELEASE_ROLE_ARN }}
+      EXPECTED_CMS_TAG: ${{ needs.inspect.outputs.previous_tag }}
+      MODE: ${{ needs.inspect.outputs.mode }}
+    outputs:
+      public: ${{ steps.release.outputs.public }}
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Download CMS by immutable artifact ID
+        if: env.MODE == 'full'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          artifact-ids: ${{ needs.image.outputs.artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/receipt
+      - name: Verify and load image
+        if: env.MODE == 'full'
+        env:
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          python3 scripts/aws/release-artifact.py verify "$RUNNER_TEMP/receipt/cms.tar.gz" --sha256 "$DIGEST"
+          docker load --input "$RUNNER_TEMP/receipt/cms.tar.gz"
+          docker image inspect red-clover-cms:ci --format '{{.Id}}'
+      - uses: ./.github/actions/production-credentials
+      - id: release
+        run: python3 scripts/aws/ci-release.py --phase cms --mode "$MODE"
+
+  site:
+    name: Build public site
+    needs: cms
+    if: ${{ !cancelled() && needs.cms.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      artifact: ${{ steps.receipt.outputs.artifact-id }}
+      digest: ${{ steps.pack.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - run: corepack enable && corepack prepare pnpm@10.34.9 --activate && pnpm install --frozen-lockfile
+      - id: pack
+        env:
+          PUBLIC_BUILD_CONFIG: ${{ needs.cms.outputs.public }}
+        run: |
+          python3 scripts/aws/release-artifact.py build-site "$RUNNER_TEMP/site.tar.gz"
+          echo "digest=$(sha256sum "$RUNNER_TEMP/site.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - id: receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: site-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/site.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    name: Publish and verify site
+    needs: [site, cms, inspect]
+    if: ${{ !cancelled() && needs.site.result == 'success' && needs.cms.result == 'success' && needs.inspect.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: production-publish
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      CICD_REPOSITORY: ${{ vars.CICD_REPOSITORY }}
+      AWS_REGION: us-east-1
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      AWS_STACK_NAME: ${{ vars.AWS_STACK_NAME }}
+      AWS_STACK_ID: ${{ vars.AWS_STACK_ID }}
+      AWS_EXPECTED_ROLE_ARN: ${{ vars.AWS_EXPECTED_ROLE_ARN }}
+      EXPECTED_CMS_TAG: ${{ needs.cms.outputs.tag }}
+      EXPECTED_PUBLIC_CONFIG: ${{ needs.cms.outputs.public }}
+      MODE: ${{ needs.inspect.outputs.mode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Download site by immutable artifact ID
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          artifact-ids: ${{ needs.site.outputs.artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/receipt
+      - name: Verify and unpack site
+        env:
+          DIGEST: ${{ needs.site.outputs.digest }}
+        run: python3 scripts/aws/release-artifact.py verify "$RUNNER_TEMP/receipt/site.tar.gz" --sha256 "$DIGEST" --unpack "$RUNNER_TEMP/verified-site"
+      - uses: ./.github/actions/production-credentials
+      - run: python3 scripts/aws/ci-release.py --phase publish --mode "$MODE" --dist "$RUNNER_TEMP/verified-site"
+

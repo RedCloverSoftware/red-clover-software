@@ -1,0 +1,10 @@
+---
+import ManagedPage from '../components/ManagedPage.astro';
+import { getPage, getSettings } from '../lib/cms';
+const [page, settings] = await Promise.all([getPage('/contact-us'), getSettings()]);
+---
+<ManagedPage page={page} settings={settings} pathname="/contact-us" defaults={{
+  title:'Contact',eyebrow:'Contact',headline:'Bring the hard one.',
+  lede:"Or the easy one. Send a few lines about your project, your timing or what's stuck, and we'll set up a free brainstorm call.",
+  metaDescription:'Send a few lines about your project and set up a free, no-pressure brainstorm call. Based on the South Shore of Nova Scotia.',shareImageUrl:'/og-contact.png',
+}} />

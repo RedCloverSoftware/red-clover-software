@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHead from './PageHead.astro';
+import ContentSections from './ContentSections.astro';
+import { mediaUrl } from '../lib/cms';
+import { pageTitle } from '../lib/content';
+import { pageSections } from '../lib/pageSections';
+import { expandTokens } from '../lib/contentTokens';
+import { breadcrumbSchema } from '../lib/seo';
+import type { Page, Settings } from '../lib/types';
+interface Defaults {
+  title: string; headline?: string; eyebrow?: string; lede?: string;
+  primaryHref?: string; primaryLabel?: string; leadImageUrl?: string; leadImageAlt?: string;
+  metaTitle?: string; metaDescription?: string; shareImageUrl?: string;
+}
+interface Props {page?: Page; settings: Settings; pathname: string; defaults: Defaults; parent?: {href:string;label:string};noindex?:boolean;}
+const { page, settings, pathname, defaults, parent, noindex = false } = Astro.props as Props;
+const heading = page ? page.headline || page.title : defaults.headline || defaults.title;
+const lede = page ? page.lede : defaults.lede;
+const primary = page ? {href:page.primaryHref || '',label:page.primaryLabel || ''} : {href:defaults.primaryHref || '',label:defaults.primaryLabel || ''};
+const tokens = (value?:string) => expandTokens(value,settings);
+const image = mediaUrl(page?.shareImage) || mediaUrl(page?.leadImage) || (!page ? defaults.shareImageUrl : undefined);
+const imageMeta = mediaUrl(page?.shareImage) ? page?.shareImage : page?.leadImage;
+const schema = page?.showHero === false || noindex ? undefined : breadcrumbSchema(pathname, tokens(page?.title || defaults.title) || defaults.title, Astro.site || 'https://redcloversoftware.ca', parent);
+---
+<BaseLayout noindex={noindex} settings={settings} pathname={pathname} title={tokens(page?.metaTitle || (page ? pageTitle(page.title) : defaults.metaTitle || pageTitle(defaults.title))) || pageTitle(defaults.title)} description={tokens(page?.metaDescription || (page ? page.lede || page.title : defaults.metaDescription || defaults.lede || defaults.title)) || defaults.title} image={image} imageAlt={imageMeta?.alt || undefined} imageWidth={imageMeta?.width || undefined} imageHeight={imageMeta?.height || undefined} schema={schema}>
+  <PageHead showHero={page?.showHero !== false} eyebrow={tokens(page ? page.eyebrow : defaults.eyebrow)} breadcrumbLabel={tokens(page?.title || defaults.title)} heading={tokens(heading) || heading} lede={tokens(lede)} parent={parent} primary={{href:tokens(primary.href) || '',label:tokens(primary.label) || ''}} image={page ? mediaUrl(page.leadImage) : defaults.leadImageUrl} imageAlt={page ? page.leadImage?.alt || '' : defaults.leadImageAlt || ''} imageWidth={page?.leadImage?.width} imageHeight={page?.leadImage?.height} />
+  <div data-preview-sections><ContentSections sections={pageSections(page,settings,pathname)} page={page} settings={settings} allowFallbacks={!page} /></div>
+</BaseLayout>

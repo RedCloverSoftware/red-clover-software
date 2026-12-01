@@ -1,0 +1,10 @@
+---
+import ManagedPage from '../../components/ManagedPage.astro';
+import { getPage, getSettings } from '../../lib/cms';
+const [page, settings] = await Promise.all([getPage('/services'), getSettings()]);
+---
+<ManagedPage page={page} settings={settings} pathname="/services" defaults={{
+  title:'Services',eyebrow:'Services',headline:'A way through the work.',
+  lede:'Pick the route closest to your problem. Smaller jobs fit too, from hosting to GA4 reports. Not sure where you land? That’s what the free brainstorm is for.',
+  metaTitle:'Web development services · Red Clover Software',metaDescription:'Marketing sites and ongoing support, web and mobile apps, and rescue and overflow work. Plus a Fast lane for small businesses. Find the route that fits your project.',shareImageUrl:'/og-services.png',
+}} />

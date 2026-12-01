@@ -1,0 +1,10 @@
+---
+import ManagedPage from '../../components/ManagedPage.astro';
+import { getPage, getSettings } from '../../lib/cms';
+const [page, settings] = await Promise.all([getPage('/work'), getSettings()]);
+---
+<ManagedPage page={page} settings={settings} pathname="/work" defaults={{
+  title:'Portfolio',eyebrow:'Portfolio',headline:'Work built to be used.',
+  lede:'Pages from shipped client websites, plus two software products Red Clover built.',
+  metaTitle:'Portfolio: websites and software products · Red Clover Software',metaDescription:'Mobile captures from shipped client websites, and two software products built by Red Clover Software in Nova Scotia.',shareImageUrl:'/og-work.png',
+}} />
