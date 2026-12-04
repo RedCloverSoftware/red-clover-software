@@ -4,9 +4,7 @@
  * into the text and draws decorative SVGs below the content. No frame loop.
  */
 type Point = [number, number];
-type Row = 'back' | 'front';
 type Tones = { leaf: string; stem: string; head: string; dark: string; vein?: string };
-type Plant = [number, string];
 type Box = { x: number; y: number; r: number; b: number; w: number; h: number };
 
 const n = (value: number) => Math.round(value * 10) / 10;
@@ -45,7 +43,11 @@ function spruce(x: number, base: number, height: number): Point[] {
 
 function paintLetters(width: number, height: number, top: number, baseline: number, fontSize: number,
   colors: ReturnType<typeof palette>): string {
-  const { ink, plum, clover, ember, gold } = colors;
+  const { ink, plum } = colors;
+  // Every fill can meet paper at a letter edge, including inside the counters.
+  const clover = mix(ink, colors.clover, .70);
+  const ember = mix(ink, colors.ember, .65);
+  const gold = mix(ink, colors.gold, .50);
   const stops = [ink, mix(ink, plum, .3), mix(ink, plum, .6), plum,
     mix(plum, clover, .3), mix(plum, clover, .6), clover,
     mix(clover, ember, .45), ember, mix(ember, gold, .5), gold];
@@ -163,48 +165,12 @@ function lawn(width: number, height: number, aside: Box, baseline: number,
     }
     return shapes;
   };
-  let carpet = '';
-  const plants: Record<Row, Plant[]> = { back: [], front: [] };
+  let shapes = '';
   for (let x = -8; x < width + 8; x += 5 + r() * 6)
-    carpet += cloverLeaf(x, height - 2 - r() * 5, 4 + r() * 3, r() * 60, back.leaf);
-  for (let x = -8; x < width + 8; x += 7 + r() * 9) {
-    const plant = makePlant(x, back, .85, .2);
-    if (plant) plants.back.push([x, plant]);
-  }
-  for (let x = -8; x < width + 8; x += 13 + r() * 17) {
-    const plant = makePlant(x, front, 1, .3);
-    if (plant) plants.front.push([x, plant]);
-  }
-  // The art never enters either text column, even if CMS copy grows.
-  const top = Math.floor(Math.min(cap(-8), cap(width / 2), cap(width + 8), cap(aside.x)) - 16);
-  return { carpet, plants, top };
-}
-
-function breeze(height: number, top: number, plants: Record<Row, Plant[]>): string {
-  const strip = 44, stripHeight = Math.ceil(height + 6 - top);
-  const variation = random(77);
-  let result = '';
-  const rows: Record<Row, { period: number; speed: number; amplitude: number }> = {
-    back: { period: 7.4, speed: 150, amplitude: -3.2 },
-    front: { period: 6, speed: 190, amplitude: -5.4 },
-  };
-  for (const row of ['back', 'front'] as const) {
-    const settings = rows[row];
-    const buckets = new Map<number, string>();
-    for (const [x, svg] of plants[row]) {
-      const index = Math.floor((x + 8) / strip);
-      buckets.set(index, (buckets.get(index) || '') + svg);
-    }
-    for (const [index, svg] of buckets) {
-      const start = index * strip - 8;
-      const phase = ((start + strip / 2) / settings.speed) % settings.period;
-      const delay = -((settings.period - phase) % settings.period);
-      const amplitude = settings.amplitude * (.85 + variation() * .3);
-      result += `<div data-hero-strip style="left:${n(start)}px;top:${n(top)}px;width:${strip}px;height:${stripHeight}px;--period:${settings.period}s;--delay:${n(delay)}s;--amplitude:${n(amplitude)}deg">` +
-        `<svg xmlns="http://www.w3.org/2000/svg" width="${strip}" height="${stripHeight}" viewBox="${n(start)} ${n(top)} ${strip} ${stripHeight}" style="overflow:visible">${svg}</svg></div>`;
-    }
-  }
-  return result;
+    shapes += cloverLeaf(x, height - 2 - r() * 5, 4 + r() * 3, r() * 60, back.leaf);
+  for (let x = -8; x < width + 8; x += 7 + r() * 9) shapes += makePlant(x, back, .85, .2);
+  for (let x = -8; x < width + 8; x += 13 + r() * 17) shapes += makePlant(x, front, 1, .3);
+  return shapes;
 }
 
 /** Mount after Astro renders. Payload's preview may replace headline text. */
@@ -216,14 +182,7 @@ export function mountCloverHero(hero: HTMLElement): void {
   if (!art || !heading || !visibleHeading || !aside) return;
   const colors = palette();
   let frame = 0;
-  let offscreen = false;
   let stopped = false;
-  const observer = 'IntersectionObserver' in window ? new IntersectionObserver(([entry]) => {
-    offscreen = !entry.isIntersecting;
-    art.toggleAttribute('data-in-view', !offscreen);
-  }) : undefined;
-  if (observer) observer.observe(hero);
-  else art.setAttribute('data-in-view', '');
 
   const render = () => {
     frame = 0;
@@ -260,10 +219,8 @@ export function mountCloverHero(hero: HTMLElement): void {
       hero.setAttribute('data-painted', '');
     }
     const stacked = asideBox.y > title.b - 4;
-    const parts = lawn(heroRect.width, heroRect.height, asideBox, baseline, stacked, colors);
-    art.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${n(heroRect.width)}" height="${n(heroRect.height)}" viewBox="0 0 ${n(heroRect.width)} ${n(heroRect.height)}" preserveAspectRatio="none">${parts.carpet}</svg>` +
-      `<div data-hero-lawn>${breeze(heroRect.height, parts.top, parts.plants)}</div>`;
-    if (offscreen) art.removeAttribute('data-in-view');
+    const plants = lawn(heroRect.width, heroRect.height, asideBox, baseline, stacked, colors);
+    art.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${n(heroRect.width)}" height="${n(heroRect.height)}" viewBox="0 0 ${n(heroRect.width)} ${n(heroRect.height)}" preserveAspectRatio="none">${plants}</svg>`;
   };
   const schedule = () => {
     if (stopped) return;
@@ -277,23 +234,15 @@ export function mountCloverHero(hero: HTMLElement): void {
   content.observe(visibleHeading, { subtree: true, childList: true, characterData: true });
   content.observe(aside, { subtree: true, childList: true, characterData: true });
   document.fonts?.ready.then(schedule);
-  const onPageShow = () => {
-    if (!offscreen) art.setAttribute('data-in-view', '');
-    schedule();
-  };
-  window.addEventListener('pageshow', onPageShow);
+  window.addEventListener('pageshow', schedule);
   const onPageHide = (event: PageTransitionEvent) => {
-    if (event.persisted) {
-      art.removeAttribute('data-in-view');
-      return;
-    }
+    if (event.persisted) return;
     stopped = true;
     cancelAnimationFrame(frame);
     resize?.disconnect();
-    observer?.disconnect();
     content.disconnect();
     window.removeEventListener('resize', schedule);
-    window.removeEventListener('pageshow', onPageShow);
+    window.removeEventListener('pageshow', schedule);
     window.removeEventListener('pagehide', onPageHide);
   };
   window.addEventListener('pagehide', onPageHide);

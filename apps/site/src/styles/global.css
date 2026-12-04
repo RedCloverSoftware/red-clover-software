@@ -46,11 +46,10 @@ a:hover { text-decoration-thickness: 2px; }
 .rc-button--fast { box-shadow: var(--shadow-sunset); }
 .rc-button--fast:hover { box-shadow: var(--shadow-sunset-hover); }
 .rc-arrowlink { display: inline-flex; align-items: center; min-height: 44px; gap: 6px; font-weight: 700; text-decoration-thickness: 2px; }
-.rc-arrowlink:hover span { transform: translateX(4px); }
-.rc-arrowlink span { transition: transform 150ms ease; }
+.rc-arrowlink:hover [aria-hidden="true"] { transform: translateX(4px); }
+.rc-arrowlink [aria-hidden="true"] { transition: transform 150ms ease; }
 .rc-tag { display: inline-block; padding: 5px 9px; border: 2px solid currentColor; font: 700 10px/1.4 'JetBrains Mono', monospace; letter-spacing: .09em; text-transform: uppercase; }
-.rc-sun { display: inline-block; width: .23em; height: .23em; vertical-align: baseline; margin-left: .025em; background: url('/assets/ui-sun-stop.svg') center / contain no-repeat; animation: rc-sink 9s ease-in-out infinite alternate; }
-@keyframes rc-sink { to { transform: translateY(.07em); } }
+.rc-sun { display: inline-block; width: .23em; height: .23em; vertical-align: baseline; margin-left: .025em; background: url('/assets/ui-sun-stop.svg') center / contain no-repeat; }
 .rc-prose { font-size: 1.075rem; line-height: 1.7; overflow-wrap: anywhere; }
 .rc-prose > :first-child { margin-top: 0; }
 .rc-prose :is(h2,h3) { font-variation-settings: 'wdth' 75; line-height: 1.1; margin-block: 2em .65em; }

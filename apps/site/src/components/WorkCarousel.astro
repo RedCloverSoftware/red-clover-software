@@ -12,11 +12,12 @@ const { slides } = Astro.props as { slides: WorkSlide[] };
   <div class={styles.controls} data-controls hidden>
     <button type="button" data-step="-1" aria-label="Previous screenshot">←</button>
     <div class={styles.dots} role="group" aria-label="Choose a screenshot">
-      {slides.map((slide, index) => <button type="button" data-index={index} aria-label={`Show ${slide.name}`} aria-pressed={index === 0}></button>)}
+      {slides.map((slide, index) => <button type="button" data-index={index} aria-label={`Show ${slide.name}, ${index + 1} of ${slides.length}`} aria-pressed={index === 0}></button>)}
     </div>
     <button type="button" data-step="1" aria-label="Next screenshot">→</button>
     <button type="button" class={styles.pause} data-pause aria-pressed="false">Pause slideshow</button>
   </div>
+  <p class="rc-sr" data-slide-status role="status" aria-live="polite" aria-atomic="true"></p>
 </red-clover-carousel>
 <script>
   import { registerWorkCarousel } from '../lib/workCarousel';

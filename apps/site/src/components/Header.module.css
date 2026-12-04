@@ -1,16 +1,25 @@
 .header { position: sticky; top: 0; z-index: 20; background: var(--paper); border-bottom: 3px solid var(--ink); }
 .bar { height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.brand { display: inline-flex; align-items: center; min-height: 44px; min-width: 0; flex: none; color: var(--ink); text-decoration: none; }
-.brand img { display: block; width: clamp(174px, 55vw, 218px); height: auto; }
+.brand { display: inline-flex; align-items: center; min-height: 44px; min-width: 0; flex: 0 1 auto; color: var(--ink); text-decoration: none; }
+.brand img { display: block; width: clamp(174px, 55vw, 218px); min-inline-size: 0; height: auto; }
 .desktop, .actions, .fast { display: none; }
-.menu { position: relative; flex: none; }
+.menu { flex: none; }
 .menu summary { list-style: none; display: flex; gap: 12px; align-items: center; padding: 8px 10px; min-height: 44px; border: 3px solid var(--ink); background: var(--paper-raised); box-shadow: var(--shadow-sm); font: 700 12px 'JetBrains Mono', monospace; text-transform: uppercase; cursor: pointer; }
 .menu summary::-webkit-details-marker { display: none; }
 .menu[open] summary span { transform: rotate(45deg); }
-.sheet { position: fixed; inset: 72px 0 auto; max-height: calc(100dvh - 72px); overflow-y: auto; padding: 24px 20px 40px; border-bottom: 3px solid var(--ink); background: var(--paper-raised); box-shadow: 0 12px 0 var(--plum); }
+.sheet { position: absolute; inset: 100% 0 auto; max-height: calc(100vh - 75px); max-height: calc(100dvh - 75px); overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 8px; padding: 12px 20px 24px; border-bottom: 3px solid var(--ink); background: var(--paper-raised); box-shadow: 0 12px 0 var(--plum); }
 .sheet a { display: flex; justify-content: space-between; align-items: center; min-height: 64px; border-bottom: 2px solid var(--ink); color: var(--ink); text-decoration: none; font-weight: 900; text-transform: uppercase; font-variation-settings: 'wdth' 62; font-size: clamp(28px, 9cqi, 48px); }
 .sheet small { font: 700 12px 'JetBrains Mono', monospace; }
 .sheet a[aria-current] { color: var(--plum); }
+.sheet a[aria-current] > span, .actions a[aria-current], .desktop a[aria-current] { text-decoration-line: underline; text-decoration-thickness: .12em; text-underline-offset: .14em; }
+.sheet a > span { min-inline-size: 0; overflow-wrap: anywhere; }
+/* Without the focus handler, let the native open disclosure push the page down. */
+@container site (width < 1024px) {
+  .header:has(.menu[open]:not([data-enhanced])) { position: static; }
+  .bar:has(.menu[open]:not([data-enhanced])) { display: block; height: auto; padding-block: 12px; }
+  .menu[open]:not([data-enhanced]) summary { width: fit-content; margin-block: 8px; }
+  .menu[open]:not([data-enhanced]) .sheet { position: static; max-height: none; }
+}
 @container site (min-width: 1024px) {
   .bar { height: 76px; }
   .brand img { width: clamp(210px, 18cqi, 250px); }

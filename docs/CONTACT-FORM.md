@@ -36,7 +36,7 @@ After a deliberate production publication, submit one normal enquiry and confirm
 
 | Boundary | Contract |
 | --- | --- |
-| Browser form | JavaScript obtains a fresh token for every submit/retry, prevents duplicate clicks, freezes fields during send and keeps text on failure. Without JavaScript, use the email link. Preview disables sending. |
+| Browser form | Each attempt gets a fresh token and sends a snapshot of the fields. A pending request blocks repeat sends while visitors can keep typing or tab away. A persistent status announces progress and the result. Errors retain the entire draft. Success clears the form only if its values still match the submission. The direct email also works without JavaScript. |
 | Request parsing | Exact allowed origins and seven named fields, including the token; one UTF-8 URL-encoded body; no duplicate/unknown fields, invalid escapes, compression or invalid lengths. Maximum 64 KiB and 10-second body read. |
 | Mail content | Fixed recipient/sender/subject; one validated Reply-To; no attachment or visitor autoresponder. Final renderer revalidates all data, then HTML-escapes every dynamic text value. No visitor input is used as template markup, a link target or CSS. Plain text is also included. |
 | Prose policy | Normalize Unicode/spacing, reject the whole suspicious submission rather than silently deleting content. Messages are 20–6,000 characters with enough letter/word content; scripts without spaces have separate handling. |

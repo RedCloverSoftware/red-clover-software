@@ -1,5 +1,5 @@
-import { safeImageUrl } from './contentUrls';
 import { createCmsClient } from './cmsClient';
+export { mediaUrl } from './contentUrls';
 
 const endpoint = import.meta.env.CMS_URL || 'http://127.0.0.1:3000';
 
@@ -14,8 +14,3 @@ export const { getSettings, getHeader, getFooter, getPages, getStudies, getPage,
     instagramUrl: import.meta.env.PUBLIC_INSTAGRAM_URL || undefined,
   },
 });
-
-/** Resolve safe public asset URLs without credentials; byte/type validation belongs to CMS uploads. */
-export function mediaUrl(media: { url?: string | null } | null | undefined, cmsOrigin = endpoint): string | undefined {
-  return safeImageUrl(media?.url, cmsOrigin);
-}

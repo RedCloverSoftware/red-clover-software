@@ -62,6 +62,29 @@ test('opt-in initializes safe context once and revocation disables the configure
   expect(await page.evaluate(() => (window as unknown as { __fixtureGtmLoads?: number }).__fixtureGtmLoads)).toBeUndefined();
 });
 
+test('the consent prompt leaves mobile navigation visible and restores focus after a preference change', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 256 });
+  await page.goto(`${canonical}/contact-us`);
+  const panel = page.getByRole('region', { name: 'Optional analytics' });
+  await expect(panel).toBeVisible();
+  const menu = page.locator('[data-mobile-menu]');
+  await menu.locator('summary').press('Enter');
+  const contactLink = menu.getByRole('link').last();
+  await contactLink.focus();
+  expect(await contactLink.evaluate(link => {
+    const r = link.getBoundingClientRect();
+    return link.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  })).toBe(true);
+  await page.keyboard.press('Tab');
+  await expect(panel.getByRole('link', { name: 'Privacy details' })).toBeFocused();
+  await panel.getByRole('button', { name: 'No thanks' }).click();
+  await expect(page.getByRole('main')).toBeFocused();
+  const preferences = page.getByRole('button', { name: 'Analytics preferences' });
+  await preferences.click();
+  await page.keyboard.press('Escape');
+  await expect(preferences).toBeFocused();
+});
+
 test('mailto intent and an accepted form remain distinct; generic success is not a lead', async ({ page }) => {
   let deliveryAccepted = false;
   await page.route(contact, route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': canonical, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' }, body: JSON.stringify({ ok: true, deliveryAccepted, message: 'Your message was sent.' }) }));

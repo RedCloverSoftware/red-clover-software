@@ -13,7 +13,11 @@
 .controls button:hover { background: var(--fill-strong); color: var(--on-fill-strong); }
 .dots { display: flex; flex: 1; flex-wrap: wrap; justify-content: center; gap: 3px; }
 .dots button { border: 0; background: transparent; display: grid; place-items: center; }
-.dots button::after { content: ''; width: 10px; height: 10px; border: 2px solid var(--ink); }
-.dots button[aria-pressed='true']::after { background: var(--plum); }
+.dots button::after { content: ''; width: 10px; height: 10px; border: 2px solid currentColor; }
+.dots button[aria-pressed='true']::after { width: 18px; border-width: 4px; background: var(--plum); }
+@media (forced-colors: active) {
+  .dots button::after { border-color: ButtonText; }
+  .controls button:focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+}
 .controls .pause { flex-basis: 100%; font: 700 11px/1.4 'JetBrains Mono',monospace; }
 @container site (min-width: 768px) { .stage { min-height: 560px; } .stage figure { width: min(100%, 310px); } }

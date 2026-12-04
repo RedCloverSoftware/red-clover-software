@@ -40,6 +40,11 @@ export function safeImageUrl(value: unknown, base?: string): string | undefined 
   return undefined;
 }
 
+/** Resolve public upload URLs for both the static renderer and editor preview. */
+export function mediaUrl(media: { url?: string | null } | null | undefined, cmsOrigin = import.meta.env?.CMS_URL || 'http://127.0.0.1:3000') {
+  return safeImageUrl(media?.url, cmsOrigin);
+}
+
 export function safeMarkdownUrl(value: string): string | undefined {
   if (!value || unsafe.test(value) || value.startsWith('//') || /%0[ad]/i.test(value)) return undefined;
   if (value.startsWith('/') || value.startsWith('#')) return value;

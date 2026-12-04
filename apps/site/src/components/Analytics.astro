@@ -21,8 +21,9 @@ const enabled = import.meta.env.PROD && !noindex && validAnalyticsIDs(container,
       <button type="button" data-consent-decline>No thanks</button>
     </div>
   </div>
-  <div class={styles.preferences}><button type="button" data-consent-reopen aria-controls="analytics-choice" aria-expanded="false" hidden>Analytics preferences</button></div>
 </div>}
+<slot />
+{enabled && <div class={styles.preferences}><button type="button" data-consent-reopen aria-controls="analytics-choice" aria-expanded="false" hidden>Analytics preferences</button></div>}
 <script>
   import { startAnalytics } from '../lib/analyticsClient';
   const root = document.querySelector<HTMLElement>('[data-analytics]');

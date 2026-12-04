@@ -1,5 +1,5 @@
 import type { WorkSlide } from './gallery';
-import { safeImageUrl, setPublicImageSource } from './contentUrls';
+import { setPublicImageSource } from './contentUrls';
 import styles from '../components/WorkCarousel.module.css';
 
 const tag = 'red-clover-carousel';
@@ -11,6 +11,7 @@ function enhance(root: HTMLElement): () => void {
   const slides = Array.from(root.querySelectorAll<HTMLElement>('[data-slide]'));
   const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-index]'));
   const counter = root.querySelector<HTMLElement>('[data-counter]');
+  const status = root.querySelector<HTMLElement>('[data-slide-status]');
   const controls = root.querySelector<HTMLElement>('[data-controls]');
   const pause = root.querySelector<HTMLButtonElement>('[data-pause]');
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -21,12 +22,17 @@ function enhance(root: HTMLElement): () => void {
   let paused = false;
   let timer: ReturnType<typeof setInterval> | undefined;
   function stop() { clearInterval(timer); timer = undefined; }
-  function show(index: number) {
+  function show(index: number, announce = false) {
     if (!slides.length) return;
     current = (index + slides.length) % slides.length;
     slides.forEach((slide, i) => { slide.hidden = i !== current; });
     buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === current)));
     if (counter) counter.textContent = `${String(current + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+    // A focused selector already gives its name, position and pressed state.
+    // Arrow buttons keep focus, so only those changes need a spoken update.
+    if (status) status.textContent = announce
+      ? `${current + 1} of ${slides.length}: ${slides[current].querySelector('figcaption')?.textContent || 'Screenshot'}`
+      : '';
   }
   function sync() {
     stop();
@@ -42,7 +48,7 @@ function enhance(root: HTMLElement): () => void {
     } else if (button.hasAttribute('data-index')) {
       const index = Number(button.dataset.index);
       if (Number.isInteger(index) && index >= 0 && index < slides.length) show(index);
-    } else if (button.dataset.step === '-1' || button.dataset.step === '1') show(current + Number(button.dataset.step));
+    } else if (button.dataset.step === '-1' || button.dataset.step === '1') show(current + Number(button.dataset.step), true);
     sync();
   }, { signal });
   root.addEventListener('mouseenter', () => { hovered = true; sync(); }, { signal });
@@ -96,7 +102,7 @@ export function createWorkCarousel(slides: WorkSlide[], cmsOrigin?: string): HTM
   slides.forEach((slide, index) => {
     const figure = node('figure'); figure.dataset.slide = ''; figure.hidden = index !== 0;
     const crop = node('div', styles.crop); crop.style.aspectRatio = `${slide.width} / ${slide.height}`;
-    const img = node('img'); const source = safeImageUrl(slide.src, cmsOrigin); if (source) setPublicImageSource(img, source, cmsOrigin);
+    const img = node('img'); setPublicImageSource(img, slide.src, cmsOrigin);
     img.alt = slide.alt; img.width = slide.sheet?.sourceWidth || slide.width; img.height = slide.sheet?.sourceHeight || slide.height;
     img.loading = 'lazy'; img.decoding = 'async';
     if (slide.sheet) {
@@ -104,9 +110,11 @@ export function createWorkCarousel(slides: WorkSlide[], cmsOrigin?: string): HTM
       img.style.transform = `translate${slide.sheet.direction === 'horizontal' ? 'X' : 'Y'}(-${slide.sheet.index * slide.sheet.offsetPx / (slide.sheet.direction === 'horizontal' ? slide.sheet.sourceWidth : slide.sheet.sourceHeight) * 100}%)`;
     }
     crop.append(img); figure.append(crop, node('figcaption', undefined, slide.name)); stage.append(figure);
-    const dot = button(`Show ${slide.name}`, ''); dot.dataset.index = String(index); dot.setAttribute('aria-pressed', String(index === 0)); dots.append(dot);
+    const dot = button(`Show ${slide.name}, ${index + 1} of ${slides.length}`, ''); dot.dataset.index = String(index); dot.setAttribute('aria-pressed', String(index === 0)); dots.append(dot);
   });
   const pause = node('button', styles.pause, 'Pause slideshow'); pause.type = 'button'; pause.dataset.pause = ''; pause.setAttribute('aria-pressed', 'false');
-  controls.append(previous, dots, next, pause); root.append(top, stage, controls);
+  const status = node('p', 'rc-sr'); status.dataset.slideStatus = '';
+  status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite'); status.setAttribute('aria-atomic', 'true');
+  controls.append(previous, dots, next, pause); root.append(top, stage, controls, status);
   return root;
 }

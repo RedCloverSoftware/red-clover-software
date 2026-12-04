@@ -17,10 +17,11 @@ const [header, footer] = await Promise.all([getHeader(), getFooter()]);
     <div class="rc-site">
       <a class="rc-skip" href="#main">Skip to content</a>
       <Header pathname={pathname} content={header} />
-      <main id="main"><slot /></main>
-      <Footer settings={settings} content={footer} />
+      <Analytics pathname={pathname} noindex={noindex}>
+        <main id="main" tabindex="-1"><slot /></main>
+        <Footer settings={settings} content={footer} />
+      </Analytics>
     </div>
-    <Analytics pathname={pathname} noindex={noindex} />
     <script>
       if ((window.parent !== window || window.opener) && new URLSearchParams(location.search).get('livePreview') === '1') {
         import('../preview/live')

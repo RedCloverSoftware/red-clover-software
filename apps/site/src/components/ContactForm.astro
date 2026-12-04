@@ -34,8 +34,8 @@ const recaptchaRequired = !import.meta.env.DEV || Boolean(recaptchaSiteKey);
       <p class={styles.hint}>This form is protected by reCAPTCHA to prevent spam and abuse. Read <a href="/privacy">how we handle your information</a>.</p>
       <noscript><p>JavaScript is required for the form’s security check. Please use the email link instead.</p></noscript>
       <div class={styles.actions}><button class="rc-button" type="submit" data-submit-label={submitLabel} disabled>{submitLabel} <span aria-hidden="true">→</span></button>{settings.contactEmail && <a class="rc-arrowlink" href={`mailto:${settings.contactEmail}`}>Email instead <span aria-hidden="true">→</span></a>}</div>
-      <p class={styles.status} data-contact-status role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></p>
     </form>
+    <p class={styles.status} data-contact-status role="status" aria-live="polite" aria-atomic="true"></p>
     {section.label && action && <p><a class="rc-arrowlink" href={action}>{section.label} <span aria-hidden="true">→</span></a></p>}
   </div>
 </section>

@@ -1,9 +1,9 @@
 import { marked } from 'marked';
 import { createWorkCarousel } from '../lib/workCarousel';
 import type { CaseStudy, Media, Module, Page, Section, Settings } from '../lib/types';
-import { sectionGallerySlides } from '../lib/gallery';
+import { galleryPresentation } from '../lib/gallery';
 import type { WorkSlide } from '../lib/gallery';
-import { safeHref } from '../lib/navigation';
+import { emailCalloutAddress, safeHref } from '../lib/navigation';
 import { safeImageUrl, safeMarkdownUrl, setPublicImageSource } from '../lib/contentUrls';
 import { headingContext } from '../lib/headings';
 import { expandTokens } from '../lib/contentTokens';
@@ -111,8 +111,8 @@ function tokens(value: string | null | undefined, settings: Settings) {
 function action(label: string | undefined, value: string | undefined, settings: Settings, button = false) {
   const url = safeHref(tokens(value, settings));
   if (!url || !label) return undefined;
-  const link = el('a', button ? 'rc-button' : 'rc-arrowlink', `${label} `); link.href = url;
-  const arrow = el('span', undefined, '→'); arrow.setAttribute('aria-hidden', 'true'); link.append(arrow);
+  const link = el('a', button ? 'rc-button' : 'rc-arrowlink'); link.href = url;
+  const arrow = el('span', undefined, '→'); arrow.setAttribute('aria-hidden', 'true'); link.append(el('span', undefined, label), ' ', arrow);
   return link;
 }
 
@@ -205,7 +205,10 @@ function render(page: Page, context: Context) {
   sections.forEach((section, index) => renderSection(section, index, root, resolved, context));
 }
 
-function renderSection(section: Section, index: number, root: Element, page: Page, context: Context) {
+function renderSection(source: Section, index: number, root: Element, page: Page, context: Context) {
+  const homePage = page.pathname === '/' ? page : context.pages.find(item => item.pathname === '/');
+  const presentation = galleryPresentation(source, page.pathname, homePage, context.cmsUrl);
+  let section = presentation.section;
   const id = section.anchor || `section-${section.id || index + 1}`;
   if (section.blockType === 'contactForm') section = { ...section, heading: section.heading ?? 'Tell us what you have in mind.' };
   if (section.blockType === 'ticker') {
@@ -225,14 +228,22 @@ function renderSection(section: Section, index: number, root: Element, page: Pag
     frame.append(intro,list); container.append(frame);
   } else {
     if (section.heading || section.intro) container.append(heading(section)); if (section.body) container.append(body(tokens(section.body,context.settings),section.blockType === 'contactForm' ? `rc-prose ${contactStyles.intro}` : `rc-prose rc-measure ${styles.body}`));
-    renderContents(section,container,page,context,id);
-    const link = action(section.label,section.href,context.settings,section.blockType === 'callout'); if (link) { const wrapper=el(section.blockType === 'contactForm' ? 'p' : 'div',section.blockType === 'contactForm' ? undefined : styles.action); wrapper.append(link); container.append(wrapper); }
+    renderContents(section,container,page,context,id,presentation.slides);
+    const isCallout = section.blockType === 'callout';
+    const address = isCallout ? emailCalloutAddress(section.label, section.href) : undefined;
+    const link = action(address ? 'Email the studio' : section.label, section.href, context.settings, isCallout);
+    if (link) {
+      const wrapper = el(section.blockType === 'contactForm' ? 'p' : 'div', section.blockType === 'contactForm' ? undefined : styles.action);
+      wrapper.append(link);
+      if (address) { link.classList.add(styles.emailButton); wrapper.append(el('p', styles.emailAddress, address)); }
+      container.append(wrapper);
+    }
   }
   if (section.blockType === 'contactForm' && container.querySelector('h2')?.id) block.setAttribute('aria-labelledby',container.querySelector('h2')!.id);
   block.append(container); root.append(block);
 }
 
-function renderContents(section: Section, container: HTMLElement, page: Page, context: Context, id: string) {
+function renderContents(section: Section, container: HTMLElement, page: Page, context: Context, id: string, slides: WorkSlide[]) {
   // Rebuild from current data, including empty arrays, rather than cloning a
   // previously rendered card whose hidden content may belong to an old value.
   if (section.blockType === 'features' || section.blockType === 'steps') {
@@ -244,11 +255,21 @@ function renderContents(section: Section, container: HTMLElement, page: Page, co
   } else if (section.blockType === 'stats') {
     const list=el('div',home.stats); for (const item of section.items || []) { const card=el('div'); const url=safeHref(tokens(item.href,context.settings)); const target=url ? el('a',styles.statLink) : card; if (target instanceof HTMLAnchorElement && url) target.href=url; target.append(el('b',undefined,item.label),el('span',undefined,item.title)); if (target !== card) card.append(target); if (item.description) card.append(el('p',undefined,item.description)); list.append(card); } container.append(list);
   } else if (section.blockType === 'gallery') {
-    const homePage=page.pathname === '/' ? page : context.pages.find(item=>item.pathname === '/'); const slides=sectionGallerySlides(section,homePage,context.cmsUrl); if (!slides.length) return;
-    const hasSidebar=Boolean(section.showTeasers || section.aside && ['heading','lede','body','label'].some(key=>Boolean(section.aside?.[key as keyof Module])));
-    const grid=el('div',hasSidebar ? home.workGrid : styles.gallery); const target=el('div'); grid.append(target);
+    if (!slides.length) return;
+    const hasAside = section.aside && (['heading','lede','body'].some(key => Boolean(section.aside?.[key as keyof Module])) || (section.aside.label && safeHref(section.aside.href)));
+    const hasSidebar = hasAside || (section.showTeasers && slides.length > 1);
+    const grid = el('div', hasSidebar ? home.workGrid : page.pathname === '/work' ? undefined : styles.gallery);
+    if (page.pathname === '/work') {
+      const list = el('ul', styles.portfolio); list.setAttribute('role', 'list'); list.setAttribute('aria-label', 'Selected mobile work');
+      for (const slide of slides) {
+        const item = el('li'); const figure = el('figure');
+        figure.append(workImage(slide, context.cmsUrl), el('figcaption', undefined, slide.name));
+        item.append(figure); list.append(item);
+      }
+      grid.append(list);
+    } else grid.append(createWorkCarousel(slides, context.cmsUrl));
     if (hasSidebar) { const aside=el('div',home.workIntro); if (section.aside?.heading) aside.append(title(section.aside,'h3')); if (section.aside?.lede) aside.append(el('p',undefined,section.aside.lede)); if (section.aside?.body) aside.append(body(tokens(section.aside.body,context.settings),'rc-prose')); const link=action(section.aside?.label,section.aside?.href,context.settings); if (link) aside.append(link); if (section.showTeasers) { const teasers=el('div',home.workTeasers); for (const slide of slides.slice(1,3)) { const figure=el('figure'); figure.append(workImage(slide, context.cmsUrl),el('figcaption','rc-label',slide.name)); teasers.append(figure); } aside.append(teasers); } grid.append(aside); }
-    target.append(createWorkCarousel(slides, context.cmsUrl)); container.append(grid);
+    container.append(grid);
   } else if (section.blockType === 'serviceCards') {
     const available=[...context.pages.filter(item=>item.pathname !== page.pathname),page].filter(item=>item.pathname.startsWith('/services/') && !item.serviceCard?.hidden).sort((a,b)=>(a.serviceCard?.order ?? 0)-(b.serviceCard?.order ?? 0) || a.title.localeCompare(b.title));
     const selected=section.serviceMode === 'selected' ? (section.servicePaths || []).flatMap(entry=>available.filter(item=>item.pathname === entry.pathname)) : available;
@@ -305,5 +326,8 @@ function renderContactForm(section: Section, container: HTMLElement, id: string,
   }
   const actions=el('div',contactStyles.actions); const button=el('button','rc-button',`${section.submitLabel || 'Send message'} →`); button.type='submit'; button.disabled=true; actions.append(button);
   const email=action('Email instead',`mailto:${settings.contactEmail}`,settings); if (email) actions.append(email);
-  form.append(actions,el('p','rc-preview-note','Editor preview — this form does not send email.')); container.append(form);
+  form.append(actions);
+  const status = el('p', contactStyles.status, 'Editor preview only. Open the published page to send a message.');
+  status.dataset.contactStatus = ''; status.setAttribute('role', 'status'); status.setAttribute('aria-atomic', 'true');
+  container.append(form, status);
 }

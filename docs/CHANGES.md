@@ -1,3 +1,12 @@
+# Public-site accessibility — 2 December 2026
+
+- **RCS-01 and RCS-09.** The mobile disclosure closes on focus exit and on the switch to desktop navigation. Escape returns focus to Menu. The current link has an underline, and case-study articles identify Case Studies as their section. The optional analytics prompt appears in the page flow so it leaves navigation and keyboard focus visible on short screens.
+- **RCS-02 and RCS-03.** The clover lawn and decorative sun are static. Darker fills preserve the illustrated headline. Across its 15 generated colours the minimum calculated contrast against paper is 4.62:1.
+- **RCS-04, RCS-05, RCS-06 and RCS-10.** Carousel arrows update a polite status with the caption and position. The selected dot widens and gains a thicker border. Work renders its resolved gallery as captioned figures, including without JavaScript. Cleared galleries keep their editorial meaning. The six shipped captures have distinct, permission-neutral descriptions.
+- **RCS-07 and RCS-08.** An address used as a callout label becomes a short email action plus selectable, wrapping text. Contact reports progress outside the busy form, blocks duplicate sends and preserves a newer draft when an earlier submission succeeds.
+
+Thirty focused repository tests passed, along with a separate delayed-submit simulation and the documentation link check. Browser regressions for the audited interactions are included in `tests/e2e`. The locked Astro/Playwright installation and a local Chromium executable were unavailable here. Retest the published-content rendering, keyboard paths, screen-reader announcements, Firefox zoom and native Windows Contrast Themes before closing the audit.
+
 # CI bootstrap for an existing manual deployment — 28 November 2026
 
 - Added read-only attachment for a live project stack that predates the release contract. Bootstrap verifies the active ECS revision, image repository, database and distribution, then exercises the environment-bound inspector. Existing support roles are preserved.

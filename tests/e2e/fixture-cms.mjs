@@ -3,10 +3,16 @@ import { createServer } from 'node:http';
 // These documents exercise both authored and empty layouts. They are synthetic,
 // never a content export, and deliberately include unpublished canaries.
 const pages = [
-  { id: 1, title: 'Fixture home', pathname: '/', _status: 'published', layoutVersion: 2, sections: [] },
-  { id: 2, title: 'Contact the fixture studio', pathname: '/contact-us', _status: 'published', layoutVersion: 2, sections: [{ id: 'contact', blockType: 'contactForm', heading: 'Tell us about your project.', submitLabel: 'Send message' }] },
+  { id: 1, title: 'Fixture home', pathname: '/', _status: 'published', layoutVersion: 2, headline: 'Precision software.', sections: [{ id: 'selected', blockType: 'gallery' }] },
+  { id: 2, title: 'Contact the fixture studio', pathname: '/contact-us', _status: 'published', layoutVersion: 2, sections: [
+    { id: 'direct', blockType: 'callout', heading: 'Direct email', label: '{{email}}', href: 'mailto:{{email}}' },
+    { id: 'contact', blockType: 'contactForm', heading: 'Tell us about your project.', submitLabel: 'Send message' },
+  ] },
   { id: 3, title: 'Empty authored page', pathname: '/empty-authored', _status: 'published', layoutVersion: 2, sections: [], leadImage: { url: '/api/media/file/fixture.png', alt: 'Synthetic fixture image' }, modules: { studio: { heading: 'DELETED_LEGACY_CANARY' } } },
   { id: 4, title: 'DRAFT_PAGE_CANARY', pathname: '/draft-canary', _status: 'draft', layoutVersion: 2, sections: [] },
+  { id: 5, title: 'Fixture portfolio', pathname: '/work', _status: 'published', layoutVersion: 2, sections: [
+    { id: 'portfolio', blockType: 'gallery', gallery: { mode: 'inherit' } },
+  ] },
 ];
 const studies = [
   { id: 1, title: 'A published fixture story', slug: 'fixture-story', legacyPostSlug: 'old-fixture-story', status: 'published', summary: 'Synthetic published content for browser regression checks.', nameWithheld: true, clientName: 'PRIVATE_CLIENT_CANARY', clientLogo: { url: 'https://private-client.invalid/logo.png', alt: 'PRIVATE_LOGO_CANARY' }, layoutVersion: 2, sections: [{ id: 'brief', blockType: 'prose', heading: 'The project', body: 'An authored **case study** with a [contact link](/contact-us).' }] },
@@ -23,7 +29,7 @@ export function startFixtureCms(port = 4326) {
       res.writeHead(200, { 'Content-Type': 'image/png', 'Access-Control-Allow-Origin': '*' });
       return res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWQAAAABJRU5ErkJggg==', 'base64'));
     }
-    if (url.pathname === '/api/globals/site-settings') return json({ contactEmail: 'hello@example.test', location: 'Fixture studio' });
+    if (url.pathname === '/api/globals/site-settings') return json({ contactEmail: 'frontdesk@fixture-portfolio-studio.example.test', location: 'Fixture studio' });
     if (url.pathname === '/api/globals/header' || url.pathname === '/api/globals/footer') return json({});
     if (url.pathname === '/api/pages' || url.pathname === '/api/case-studies') {
       const isPages = url.pathname === '/api/pages';

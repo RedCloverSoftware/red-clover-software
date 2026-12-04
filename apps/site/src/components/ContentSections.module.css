@@ -19,7 +19,16 @@
 @container site (min-width: 1024px) { .features { grid-template-columns: repeat(3,minmax(0,1fr)); } .steps { grid-template-columns: repeat(4,minmax(0,1fr)); } .steps li { border-bottom: 0; } .callout { grid-template-columns: 5fr 4fr; align-items: center; } }
 .body { margin-bottom: 28px; }
 .action { margin-top: 24px; }
+.action a { max-inline-size: 100%; overflow-wrap: anywhere; }
+.action a > span:first-child { min-inline-size: 0; }
+.action a > [aria-hidden] { flex: none; }
+.callout .emailButton { text-transform: none; }
+.emailAddress { margin: .75rem 0 0; min-inline-size: 0; overflow-wrap: anywhere; }
 .gallery { max-width: 660px; margin-inline: auto; }
+.portfolio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 2rem; max-inline-size: 66rem; list-style: none; margin: 0 auto; padding: 0; }
+.portfolio li { min-inline-size: 0; }
+.portfolio figure { max-inline-size: 22rem; margin: 0 auto; }
+.portfolio figcaption { margin-top: .625rem; font-weight: 700; }
 .callout { display: block; }
 .faq :global(.rc-prose) { padding-block: 8px 24px; }
 @container site (min-width: 1024px) { .callout :global(.rc-sectionhead) { grid-template-columns: 5fr 4fr; align-items: center; } }

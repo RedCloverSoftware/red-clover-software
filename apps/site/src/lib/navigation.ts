@@ -18,3 +18,26 @@ export function resolveLink(link: NavLink | undefined, fallback: {href:string; l
   return { href, label, title: link?.title?.replace(/field notes/gi, 'Case Studies') || undefined,
     external: /^https:\/\//i.test(href) };
 }
+
+/** Pick one exact page or its nearest linked section. Case-study details live under /work. */
+export function currentNavigationItem(pathname: string, hrefs: string[], site: URL) {
+  const paths = hrefs.map(href => {
+    const url = new URL(href, site);
+    return url.origin === site.origin && !url.hash ? url.pathname.replace(/\/$/, '') || '/' : null;
+  });
+  const page = pathname.replace(/\/$/, '') || '/';
+  const exact = paths.indexOf(page);
+  if (exact >= 0) return { index: exact, value: 'page' as const };
+  let parent = page.startsWith('/work/') ? '/case-studies' : page.slice(0, page.lastIndexOf('/'));
+  while (parent) {
+    const index = paths.indexOf(parent);
+    if (index >= 0) return { index, value: 'location' as const };
+    parent = parent.slice(0, parent.lastIndexOf('/'));
+  }
+}
+
+/** An address used as a callout label is also useful as standalone, copyable text. */
+export function emailCalloutAddress(label?: string, href?: string) {
+  const address = href?.match(/^mailto:([^?]+)(?:\?|$)/i)?.[1];
+  return address && label?.trim().toLowerCase() === address.toLowerCase() ? address : undefined;
+}

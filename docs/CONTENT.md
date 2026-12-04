@@ -18,6 +18,8 @@ Heroes and SEO remain page-level fields. Hiding the designed hero preserves an a
 
 Gallery source is explicit: shipped screenshots, selected uploads, a screenshot sheet or the first Home gallery. Clearing selected uploads leaves an empty gallery. Choose shipped images to restore the bundled set.
 
+On Home, the carousel announces the caption and position when a visitor uses Previous or Next. On Work, the published captures appear together in a responsive list of figures, including with JavaScript off. An inherited gallery follows Home’s first gallery with its own source. If a cleared portfolio still has the original six-site introduction, the site directs visitors to the case studies. Custom captions and introductions remain editable in Payload.
+
 ## Drafts, URLs and publication
 
 Pages use Payload's `_status` controls. Case Studies use their **Status** field (`draft` / `published`). A draft is excluded from public lists and static paths. Case Studies appear at `/case-studies` and `/work/<slug>`. Legacy `/blog/<slug>` redirects exist only for published studies with an explicit legacy alias; `/blog` redirects to the listing. The hidden Posts archive is not a public feed.

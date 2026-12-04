@@ -12,9 +12,10 @@
 .required { margin-block: 0 1.5rem; }
 .actions { margin-block-start: 1.5rem; display: flex; align-items: center; flex-wrap: wrap; gap: 1rem 2rem; }
 .actions button { cursor: pointer; }
-.actions button:disabled { cursor: wait; opacity: .7; }
+.actions button:disabled { opacity: .7; }
+.actions button[aria-disabled='true'] { cursor: wait; }
 .status { margin-block: 1.5rem 0; max-width: 48rem; }
-.status:empty { display: none; }
+.status:empty { margin: 0; }
 .status[data-error] { border-inline-start: 3px solid currentColor; padding-inline-start: 1rem; }
 .trap { display: none; }
 @media (max-width: 40rem) { .row { grid-template-columns: 1fr; gap: 0; } }

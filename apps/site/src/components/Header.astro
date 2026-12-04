@@ -1,7 +1,7 @@
 ---
 import styles from './Header.module.css';
 import type { HeaderContent } from '../lib/types';
-import { resolveLink } from '../lib/navigation';
+import { currentNavigationItem, resolveLink } from '../lib/navigation';
 const { pathname, content } = Astro.props as { pathname: string; content: HeaderContent };
 const defaults = [
   {href:'/services',label:'Services'}, {href:'/work',label:'Portfolio'},
@@ -10,7 +10,8 @@ const defaults = [
 const links = Array.isArray(content.navigation) ? content.navigation.map((link, i) => resolveLink(link, defaults[i] || {href:'/',label:'Home'})) : defaults.map(link => resolveLink(undefined, link));
 const fast = resolveLink(content.fastLaneLink, {href:'/small-business',label:'Small business?'});
 const contact = resolveLink(content.contactLink, {href:'/contact-us',label:'Get in touch'});
-const active = (href: string) => href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`) || (href === '/case-studies' && pathname.startsWith('/work/'));
+const current = currentNavigationItem(pathname, [...links, fast, contact].map(link => link.href), Astro.site || Astro.url);
+const currentAt = (index: number) => current?.index === index ? current.value : undefined;
 const brandText = content.brandText || 'Red Clover Software';
 ---
 <header class={styles.header}>
@@ -19,23 +20,52 @@ const brandText = content.brandText || 'Red Clover Software';
       <img src="/assets/lockup-red-clover.svg" width="344" height="48" alt="" />
     </a>
     <nav class={styles.desktop} aria-label="Primary navigation">
-      {links.map(link => <a href={link.href} title={link.title} aria-current={active(link.href) ? 'page' : undefined} rel={link.external ? 'noopener noreferrer' : undefined}>{link.label}</a>)}
+      {links.map((link, i) => <a href={link.href} title={link.title} aria-current={currentAt(i)} rel={link.external ? 'noopener noreferrer' : undefined}>{link.label}</a>)}
     </nav>
     <div class={styles.actions}>
-      <a href={fast.href} title={fast.title} class={styles.fast} rel={fast.external ? 'noopener noreferrer' : undefined}>{fast.label}</a>
-      <a href={contact.href} title={contact.title} class:list={['rc-button', styles.contact]} rel={contact.external ? 'noopener noreferrer' : undefined}>{contact.label} <span aria-hidden="true">→</span></a>
+      <a href={fast.href} title={fast.title} class={styles.fast} aria-current={currentAt(links.length)} rel={fast.external ? 'noopener noreferrer' : undefined}>{fast.label}</a>
+      <a href={contact.href} title={contact.title} class:list={['rc-button', styles.contact]} aria-current={currentAt(links.length + 1)} rel={contact.external ? 'noopener noreferrer' : undefined}>{contact.label} <span aria-hidden="true">→</span></a>
     </div>
-    <details class={styles.menu}>
+    <details class={styles.menu} data-mobile-menu>
       <summary>{content.menuLabel || 'Menu'} <span aria-hidden="true">+</span></summary>
       <nav class={styles.sheet} aria-label="Mobile navigation">
-        {links.map((link, i) => <a href={link.href} title={link.title} aria-current={active(link.href) ? 'page' : undefined} rel={link.external ? 'noopener noreferrer' : undefined}><span>{link.label}</span><small>{String(i + 1).padStart(2,'0')}</small></a>)}
-        <a href={fast.href} title={fast.title}><span>{content.mobileFastLaneLabel || fast.label}</span><small>{String(links.length + 1).padStart(2,'0')}</small></a>
-        <a href={contact.href} title={contact.title}><span>{content.mobileContactLabel || contact.label}</span><small>{String(links.length + 2).padStart(2,'0')}</small></a>
+        {links.map((link, i) => <a href={link.href} title={link.title} aria-current={currentAt(i)} rel={link.external ? 'noopener noreferrer' : undefined}><span>{link.label}</span><small aria-hidden="true">{String(i + 1).padStart(2,'0')}</small></a>)}
+        <a href={fast.href} title={fast.title} aria-current={currentAt(links.length)}><span>{content.mobileFastLaneLabel || fast.label}</span><small aria-hidden="true">{String(links.length + 1).padStart(2,'0')}</small></a>
+        <a href={contact.href} title={contact.title} aria-current={currentAt(links.length + 1)}><span>{content.mobileContactLabel || contact.label}</span><small aria-hidden="true">{String(links.length + 2).padStart(2,'0')}</small></a>
       </nav>
     </details>
   </div>
 </header>
 <script>
-  const menu = document.querySelector<HTMLDetailsElement>('header details');
-  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && menu?.open) { menu.open = false; menu.querySelector('summary')?.focus(); } });
+  const menu = document.querySelector<HTMLDetailsElement>('[data-mobile-menu]');
+  if (menu) {
+    menu.setAttribute('data-enhanced', '');
+    const close = () => { menu.open = false; };
+    let pointerInside = false;
+    document.addEventListener('pointerdown', event => {
+      pointerInside = event.target instanceof Node && menu.contains(event.target);
+      if (!pointerInside) close();
+    }, true);
+    document.addEventListener('click', () => { pointerInside = false; });
+    document.addEventListener('focusin', event => {
+      if (menu.open && event.target instanceof Node && !menu.contains(event.target)) close();
+    });
+    menu.addEventListener('focusout', event => {
+      // Tapping blank panel space or its scrollbar may blur a link with no next target.
+      if (!event.relatedTarget && !pointerInside) requestAnimationFrame(() => {
+        if (!menu.contains(document.activeElement)) close();
+      });
+    });
+    document.addEventListener('keydown', event => {
+      pointerInside = false;
+      if (event.key === 'Escape' && menu.open) {
+        close();
+        menu.querySelector('summary')?.focus();
+      }
+    });
+    window.addEventListener('blur', close);
+    window.addEventListener('pagehide', close);
+    // The desktop switch is a container query. Observe the actual disclosure box.
+    new ResizeObserver(() => { if (menu.open && !menu.getClientRects().length) close(); }).observe(menu);
+  }
 </script>

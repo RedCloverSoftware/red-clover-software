@@ -58,12 +58,12 @@ export const accessibilityFeature = {
 
 // Withhold client names in captions until the client and any intermediary agency approve disclosure.
 export const screenshots = [
-  { src: '/assets/work/astria-properties.webp', name: 'Real estate site', alt: 'Mobile property website with industrial buildings and a green call to action' },
-  { src: '/assets/work/open-coast-gin.webp', name: 'Craft spirits brand', alt: 'Turquoise mobile product page for a craft spirits brand' },
-  { src: '/assets/work/structurlam.webp', name: 'Building products manufacturer', alt: 'Mobile website with timber construction imagery' },
-  { src: '/assets/work/orion-construction.webp', name: 'Construction firm', alt: 'Dark mobile home page for a construction firm' },
-  { src: '/assets/work/stalk-and-barrel.webp', name: 'Craft distillery', alt: 'Mobile spirits website with editorial type and product photography' },
-  { src: '/assets/work/creekside-mills.webp', name: 'Client website', alt: 'Mobile home page featuring a rural home' },
+  { src: '/assets/work/astria-properties.webp', width: 562, name: 'Industrial real estate development', alt: 'A glass-fronted industrial building frames the introduction to boutique development projects in British Columbia.' },
+  { src: '/assets/work/open-coast-gin.webp', width: 563, name: 'Coastal gin product showcase', alt: 'A tilted gin bottle and a garnished cocktail share a turquoise backdrop beneath the brand headline.' },
+  { src: '/assets/work/structurlam.webp', width: 563, name: 'Mass timber project video', alt: 'A play button overlays a view up a timber building, followed by an introduction to mass timber manufacturing.' },
+  { src: '/assets/work/orion-construction.webp', width: 562, name: 'Commercial design-build contractor', alt: 'A building photographed at dusk backs the introduction to industrial and commercial construction in the Lower Mainland.' },
+  { src: '/assets/work/stalk-and-barrel.webp', width: 562, name: 'Handcrafted Canadian whisky', alt: 'A whisky glass and a bottle sit below the product introduction, with a distillery seal overlapping the photograph.' },
+  { src: '/assets/work/creekside-mills.webp', width: 563, name: 'Farmhouse community and home pricing', alt: 'A farmhouse porch backs the country-living introduction and a registration link for home pricing.' },
 ];
 
 // Product status, stacks, URLs and screenshots still need confirmation.

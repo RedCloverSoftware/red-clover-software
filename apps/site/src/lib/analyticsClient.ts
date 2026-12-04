@@ -23,7 +23,7 @@ export function startAnalytics(root: HTMLElement, win: Window = window, doc: Doc
   const globals = win as unknown as Record<string, unknown>;
   globals[disabledKey] = true;
   const panel = root.querySelector<HTMLElement>('[data-consent-panel]')!;
-  const reopen = root.querySelector<HTMLButtonElement>('[data-consent-reopen]')!;
+  const reopen = doc.querySelector<HTMLButtonElement>('[data-consent-reopen]')!;
   const accept = root.querySelector<HTMLButtonElement>('[data-consent-accept]')!;
   const decline = root.querySelector<HTMLButtonElement>('[data-consent-decline]')!;
   const explanation = root.querySelector<HTMLElement>('[data-consent-state]')!;
@@ -140,7 +140,7 @@ export function startAnalytics(root: HTMLElement, win: Window = window, doc: Doc
     clearCookies();
   };
   const show = (focus = false) => {
-    previousFocus = doc.activeElement instanceof HTMLElement ? doc.activeElement : null;
+    previousFocus = focus ? reopen : doc.activeElement instanceof HTMLElement && doc.activeElement !== doc.body ? doc.activeElement : null;
     panel.hidden = false;
     reopen.setAttribute('aria-expanded', 'true');
     explanation.textContent = privacy ? 'Your browser privacy preference keeps optional analytics off.' : granted ? 'Optional analytics are currently on. You can turn them off at any time.' : 'Optional analytics are currently off.';
@@ -148,9 +148,13 @@ export function startAnalytics(root: HTMLElement, win: Window = window, doc: Doc
     if (focus) (privacy ? decline : accept).focus();
   };
   const hide = () => {
+    const hadFocus = panel.contains(doc.activeElement);
     panel.hidden = true;
     reopen.setAttribute('aria-expanded', 'false');
-    if (panel.contains(doc.activeElement)) (previousFocus && !panel.contains(previousFocus) ? previousFocus : reopen).focus();
+    if (hadFocus) {
+      const target = previousFocus?.isConnected && !panel.contains(previousFocus) ? previousFocus : doc.querySelector<HTMLElement>('main');
+      (target || reopen).focus();
+    }
   };
   const choose = (value: Consent) => {
     const choice = privacy ? 'denied' : value;

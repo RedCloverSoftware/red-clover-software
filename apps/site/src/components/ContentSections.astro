@@ -3,9 +3,9 @@ import { publicMediaCrossOrigin } from '../lib/contentUrls';
 import type { Page, Section, Settings, Module } from '../lib/types';
 import { markdownToHtml } from '../lib/markdown';
 import { getPage, getPages, getStudies, getSettings, mediaUrl } from '../lib/cms';
-import { safeHref } from '../lib/navigation';
+import { emailCalloutAddress, safeHref } from '../lib/navigation';
 import { services } from '../lib/content';
-import { sectionGallerySlides } from '../lib/gallery';
+import { galleryPresentation } from '../lib/gallery';
 import { headingContext } from '../lib/headings';
 import { unifyStudyListings } from '../../../../packages/content/page-sections.mjs';
 import { expandTokens } from '../lib/contentTokens';
@@ -19,6 +19,7 @@ import homeStyles from '../pages/Home.module.css';
 import coreStyles from '../pages/Core.module.css';
 const { sections: suppliedSections = [], settings: suppliedSettings, allowFallbacks = false } = Astro.props as { sections?: Section[]; page?: Page; settings?: Settings; allowFallbacks?: boolean };
 const settings = suppliedSettings || await getSettings();
+const pathname = Astro.url.pathname.replace(/\/$/, '') || '/';
 const sections = expandTokens(unifyStudyListings(suppliedSections),settings);
 const has = (kind: Section['blockType']) => sections.some(section => section.blockType === kind);
 const [pages, studies, home] = await Promise.all([
@@ -44,11 +45,13 @@ function cards(section: Section) {
   }), ...(section.items || [])],settings);
 }
 ---
-{sections.map((section, index) => {
+{sections.map((source, index) => {
+  const { section, slides } = galleryPresentation(source, pathname, home || (allowFallbacks ? { title:'Home', pathname:'/' } : undefined));
   const sectionId = section.anchor || `section-${section.id || index + 1}`;
-  const slides = section.blockType === 'gallery' ? sectionGallerySlides(section,home || (allowFallbacks ? {title:'Home',pathname:'/',portfolioGallery:{mode:'site'}} : undefined)) : [];
   const hasAside = !!section.aside && (['heading','lede','body'].some(key => Boolean(section.aside?.[key as keyof Module])) || !!(section.aside.label && href(section.aside.href)));
   const hasSidebar = hasAside || (!!section.showTeasers && slides.length > 1);
+  const actionHref = href(section.href);
+  const address = section.blockType === 'callout' ? emailCalloutAddress(section.label, actionHref) : undefined;
   return section.blockType === 'contactForm' ? <ContactForm section={section} settings={settings} id={sectionId} /> : section.blockType === 'ticker' ? (
     <div class={homeStyles.ticker} id={section.anchor} data-section-type="ticker" data-section-id={section.id} aria-hidden="true"><div class="rc-container">{section.items?.map((item,i) => <><span data-ticker-extra={i > 1 ? '1' : undefined}>{item.label ?? item.title}</span>{i < (section.items?.length || 0) - 1 && <img data-ticker-extra={i > 0 ? '1' : undefined} src="/assets/mark-ticker.svg" width="16" height="16" alt="" />}</>)}</div></div>
   ) : section.variant === 'feature' ? (
@@ -72,8 +75,10 @@ function cards(section: Section) {
         {section.blockType === 'steps' && <ol class={homeStyles.process}>{section.items?.map(item => <li><h3 class="rc-heading">{item.title}</h3>{item.description && <p>{item.description}</p>}{item.label && href(item.href) && <a class="rc-arrowlink" href={href(item.href)}>{item.label} <span aria-hidden="true">→</span></a>}</li>)}</ol>}
         {section.blockType === 'stats' && <div class={homeStyles.stats}>{section.items?.map(item => <div>{href(item.href) ? <a class={styles.statLink} href={href(item.href)}><b>{item.label}</b><span>{item.title}</span></a> : <><b>{item.label}</b><span>{item.title}</span></>}{item.description && <p>{item.description}</p>}</div>)}</div>}
         {section.blockType === 'faq' && <div class={styles.faq}>{section.items?.map(item => <details><summary>{item.question}<span aria-hidden="true">+</span></summary><div class="rc-prose" set:html={markdownToHtml(item.answer)} /></details>)}</div>}
-        {section.blockType === 'gallery' && slides.length > 0 && <div class:list={[hasSidebar ? homeStyles.workGrid : styles.gallery]}>
-          <WorkCarousel slides={slides} />
+        {section.blockType === 'gallery' && slides.length > 0 && <div class:list={[hasSidebar ? homeStyles.workGrid : pathname !== '/work' && styles.gallery]}>
+          {pathname === '/work' ? <ul class={styles.portfolio} role="list" aria-label="Selected mobile work">
+            {slides.map(slide => <li><figure><WorkImage slide={slide} /><figcaption>{slide.name}</figcaption></figure></li>)}
+          </ul> : <WorkCarousel slides={slides} />}
           {hasSidebar && <div class={homeStyles.workIntro}>
             {section.aside?.heading && <h3 class="rc-display-l"><span class="rc-eyebrow" data-heading-context>{headingContext(section.aside?.eyebrow)}</span><span data-heading-text>{section.aside?.heading}</span></h3>}
             {section.aside?.lede && <p>{section.aside?.lede}</p>}
@@ -89,7 +94,10 @@ function cards(section: Section) {
         </article>)}</div>}
         {section.blockType === 'caseStudies' && (orderedStudies.length ? <div class={coreStyles.studyGrid}>{limit(orderedStudies,section.limit).map(study => <a href={`/work/${study.slug}`} class={coreStyles.studyCard}><span class="rc-label">{study.nameWithheld ? 'Name withheld' : study.sector || 'Case study'}</span><h3 class="rc-heading">{study.title}</h3><p>{study.summary}</p><span class="rc-label">{section.actionLabel || 'Read the case study'} →</span></a>)}</div> : (section.emptyHeading || section.emptyBody) && <div class={coreStyles.empty}>{section.emptyHeading && <h3 class="rc-heading">{section.emptyHeading}</h3>}{section.emptyBody && <p>{section.emptyBody}</p>}</div>)}
         {section.blockType === 'studioNotes' && <StudioNotes settings={settings} notes={section.notesSource === 'custom' ? section.notes || [] : undefined} compact={section.compact} />}
-        {section.label && href(section.href) && <div class={styles.action}><a class={section.blockType === 'callout' ? 'rc-button' : 'rc-arrowlink'} href={href(section.href)}>{section.label} <span aria-hidden="true">→</span></a></div>}
+        {section.label && actionHref && <div class={styles.action}>
+          <a class:list={[section.blockType === 'callout' ? 'rc-button' : 'rc-arrowlink', address && styles.emailButton]} href={actionHref}><span>{address ? 'Email the studio' : section.label}</span> <span aria-hidden="true">→</span></a>
+          {address && <p class={styles.emailAddress}>{address}</p>}
+        </div>}
       </div>
     </section>
   );

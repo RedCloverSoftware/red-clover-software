@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { safeImageUrl, safeMarkdownUrl, publicMediaCrossOrigin } from '../../apps/site/src/lib/contentUrls.ts';
-import { safeHref, resolveLink } from '../../apps/site/src/lib/navigation.ts';
+import { currentNavigationItem, emailCalloutAddress, safeHref, resolveLink } from '../../apps/site/src/lib/navigation.ts';
 import { expandTokens } from '../../apps/site/src/lib/contentTokens.ts';
 
 test('CMS content cannot inject active schemes, external protocol-relative hosts, or credentialed URLs', () => {
@@ -40,4 +40,21 @@ test('public editorial tokens expand recursively without exposing arbitrary sett
   const value = { body: '{{email}} {{recipientEmail}}', items: [{ title: '{{location}}' }] };
   assert.deepEqual(expandTokens(value, { contactEmail: 'hello@example.test', location: 'Halifax', recipientEmail: 'private@example.test' } as any), { body: 'hello@example.test {{recipientEmail}}', items: [{ title: 'Halifax' }] });
   assert.equal(value.body, '{{email}} {{recipientEmail}}');
+});
+
+test('navigation marks the exact page once or its owning section', () => {
+  const site = new URL('https://studio.example.test');
+  const links = ['/work', '/case-studies', '/services', '/services/accessibility/', '/contact-us', '/contact-us'];
+  assert.deepEqual(currentNavigationItem('/work/fixture-story', links, site), { index: 1, value: 'location' });
+  assert.deepEqual(currentNavigationItem('/work', links, site), { index: 0, value: 'page' });
+  assert.deepEqual(currentNavigationItem('/services/accessibility/checks', links, site), { index: 3, value: 'location' });
+  assert.deepEqual(currentNavigationItem('/contact-us/', links, site), { index: 4, value: 'page' });
+  assert.equal(currentNavigationItem('/404', links, site), undefined);
+  assert.equal(currentNavigationItem('/work', ['https://other.example.test/work', '/work#examples'], site), undefined);
+});
+
+test('address-only callouts expose the recipient and keep descriptive link labels authored', () => {
+  assert.equal(emailCalloutAddress('Desk@example.test', 'mailto:Desk@example.test?subject=Hello'), 'Desk@example.test');
+  assert.equal(emailCalloutAddress('Email about a project', 'mailto:desk@example.test'), undefined);
+  assert.equal(emailCalloutAddress('desk@example.test', '/contact-us'), undefined);
 });

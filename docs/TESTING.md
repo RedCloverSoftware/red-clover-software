@@ -16,7 +16,7 @@ Run from the repository root after `pnpm install --frozen-lockfile` and
 | `pnpm test:aws` | Legacy stack adoption, role preservation, proposed resource replacement, rollout selection, dispatch recovery, stop/snapshot/migrate ordering, CMS/source agreement, artifact paths, CDN byte comparison, DNS and mail preservation | Python stdlib; real AWS/network/process effects rejected by default |
 | `npm --prefix infra test` | Private network/storage, closed admin gate, TOTP, exact Google-secret access, CSP, canonical redirects, DNS ownership | Real CDK constructs and executable CloudFront function cases; not deployed AWS |
 | `pnpm test:integration` | Migration/schema compatibility, real Payload access/draft isolation, atomic assessment/send quotas and CAPTCHA replay claims | Real PostgreSQL 16; isolated settings described below |
-| `pnpm test:e2e` | Rendered routes/indexing/JSON-LD, contact retries/data retention, preview disable, anonymous images, consent refusal/revocation and real-form lead semantics | Built Astro + Chromium + synthetic CMS; Google/contact transports intercepted |
+| `pnpm test:e2e` | Rendered routes/indexing/JSON-LD, mobile menu focus, forced-colour carousel selection, the Work gallery without JavaScript, email reflow, pending contact drafts, preview disable, anonymous images, consent and lead semantics | Built Astro and Chromium with synthetic CMS content and intercepted Google/contact requests. Native screen-reader speech, Firefox text-only zoom and Windows Contrast Themes need manual retests. |
 
 Application type checks remain `pnpm typecheck`; infrastructure compilation is
 `npm --prefix infra run build`. They complement tests and do not replace them.

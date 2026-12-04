@@ -1,16 +1,6 @@
 .hero { position: relative; isolation: isolate; overflow: hidden; padding-block: 52px 124px; background: var(--paper); }
 .heroArt { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 .heroArt > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.heroArt [data-hero-lawn] { position: absolute; inset: 0; }
-.heroArt [data-hero-strip] { position: absolute; transform-origin: 50% 100%; animation: clover-sway var(--period,6s) cubic-bezier(.45,0,.55,1) var(--delay,0s) infinite; }
-.heroArt [data-hero-strip] svg { display: block; overflow: visible; }
-.heroArt[data-in-view] [data-hero-strip] { will-change: transform; }
-.heroArt:not([data-in-view]) [data-hero-strip] { animation-play-state: paused; }
-@keyframes clover-sway {
-  0%, 100% { transform: skewX(0deg); }
-  38% { transform: skewX(var(--amplitude,-5deg)); }
-  72% { transform: skewX(calc(var(--amplitude,-5deg) * -.28)); }
-}
 .heroGrid { position: relative; z-index: 1; display: grid; gap: 40px; align-items: end; }
 .heroTitle { min-width: 0; max-width: 100%; overflow-wrap: anywhere; font-size: clamp(64px,calc(13cqi + 30px),184px); line-height: .82; }
 .hero[data-painted] .heroTitle { color: transparent; background-color: var(--ink); -webkit-background-clip: text; background-clip: text; background-repeat: no-repeat; filter: drop-shadow(.028em .028em 0 var(--ink)); }
@@ -24,8 +14,8 @@
 .ticker > div img { width: 16px; height: 16px; }
 @container site (max-width: 767px) { .ticker [data-ticker-extra] { display: none; } }
 @container site (max-width: 359px) { .heroTitle { font-size: clamp(58px,calc(11cqi + 25px),70px); } }
-@media (prefers-reduced-motion: reduce) {
-  .heroArt [data-hero-strip] { animation: none !important; will-change: auto !important; }
+@media (forced-colors: active), print {
+  .hero[data-painted] .heroTitle { color: CanvasText; background: none !important; filter: none; }
 }
 .stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); margin-bottom: 30px; border: 3px solid var(--ink); box-shadow: var(--shadow-md); background: var(--paper-raised); }
 .stats div { min-width: 0; padding: 16px 9px; border-right: 2px solid var(--ink); display: flex; flex-direction: column; gap: 2px; }
