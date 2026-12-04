@@ -27,20 +27,21 @@ export function testDatabaseURL(env = process.env) {
 /** Migrate an empty throwaway database with the real application config, never schema push. */
 export async function openTestDatabase() {
   const databaseURL = testDatabaseURL();
-  const mediaDirectory = await mkdtemp(path.join(tmpdir(), 'red-clover-test-media-'));
+  const fixtureDirectory = await mkdtemp(path.join(tmpdir(), 'red-clover-test-'));
   let payload;
+  let pool;
   let inspector;
-  let closeStarted = false;
-  const close = async () => {
-    if (closeStarted) return;
-    closeStarted = true;
+  let closing;
+  const dispose = async () => {
     try {
-      if (payload) await payload.destroy();
+      try { await payload?.destroy(); }
+      finally { await pool?.end(); }
     } finally {
-      try { if (inspector) await inspector.end(); }
-      finally { await rm(mediaDirectory, { recursive: true, force: true }); }
+      try { await inspector?.end(); }
+      finally { await rm(fixtureDirectory, { recursive: true, force: true }); }
     }
   };
+  const close = () => (closing ??= dispose());
 
   // Override every app-controlled external service setting before importing
   // application modules or the Payload CLI's dotenv loader. Tests never send mail.
@@ -50,7 +51,9 @@ export async function openTestDatabase() {
     CMS_DB_STATEMENT_TIMEOUT_MS: '20000',
     PAYLOAD_SECRET: randomBytes(32).toString('hex'),
     CMS_PUBLIC_URL: 'http://127.0.0.1:3000', SITE_BASE_URL: 'http://127.0.0.1:4321',
-    CORS_ORIGINS: 'http://127.0.0.1:4321', CMS_MEDIA_DIR: mediaDirectory,
+    CORS_ORIGINS: 'http://127.0.0.1:4321', CMS_MEDIA_DIR: path.join(fixtureDirectory, 'media'),
+    // The migration CLI can generate types as a side effect of initialization.
+    PAYLOAD_TS_OUTPUT_PATH: path.join(fixtureDirectory, 'payload-types.ts'),
     S3_BUCKET: '', S3_REGION: '', SES_REGION: '', AWS_REGION: '',
     AWS_ACCESS_KEY_ID: '', AWS_SECRET_ACCESS_KEY: '', AWS_SESSION_TOKEN: '',
     AWS_EC2_METADATA_DISABLED: 'true',
@@ -74,9 +77,23 @@ export async function openTestDatabase() {
     assert.ifError(migrated.error);
     assert.equal(migrated.status, 0, `Committed migrations failed:\n${migrated.stdout}\n${migrated.stderr}`);
 
-    const { getPayload } = await import(pathToFileURL(cmsRequire.resolve('payload')).href);
-    const { default: config } = await import('../../apps/cms/src/payload.config.ts');
-    payload = await getPayload({ config });
+    const { BasePayload } = await import(pathToFileURL(cmsRequire.resolve('payload')).href);
+    const { default: configPromise } = await import('../../apps/cms/src/payload.config.ts');
+    const config = await configPromise;
+    const db = {
+      ...config.db,
+      init(args) {
+        const adapter = config.db.init(args);
+        // In 3.93.0 an adapter-created pool keeps a reconnect client checked
+        // out, and destroy() clears Drizzle's schema without ending the pool.
+        // Supply the real pool before connect() so the fixture owns its lifetime.
+        pool = new adapter.pg.Pool(adapter.poolOptions);
+        adapter.pool = pool;
+        return adapter;
+      },
+    };
+    payload = new BasePayload();
+    await payload.init({ config: { ...config, db, typescript: { ...config.typescript, autoGenerate: false } } });
     return { payload, inspector, close };
   } catch (error) {
     await close();

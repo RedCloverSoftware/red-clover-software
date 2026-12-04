@@ -173,4 +173,11 @@ test('migrated PostgreSQL preserves the publication and delivery boundaries', { 
       }
     } finally { clock.mock.restore(); }
   });
+
+  await t.test('closing the fixture drains its PostgreSQL pool', async () => {
+    const pool = payload.db.pool;
+    assert.ok(pool.totalCount > 0, 'The suite must exercise the real pool before shutdown.');
+    await close();
+    assert.equal(pool.totalCount, 0, 'No Payload connections should outlive the fixture.');
+  });
 });

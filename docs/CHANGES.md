@@ -1,3 +1,19 @@
+# PostgreSQL integration test shutdown — 4 December 2026
+
+The test fixture now creates and closes the real PostgreSQL pool used by Payload.
+A regression checks that no pooled connections survive teardown. The migration
+CLI writes any generated types to the fixture's temporary directory. GitHub
+Actions limits the integration step to six minutes and still requires it to
+pass before production inspection.
+
+On the supplied commit `d1c9623`, all nine database subtests passed, but the
+worker still held one PostgreSQL session when the reproduction was stopped at
+55 seconds. With the fix, `pnpm test:integration` passed all 12 reported tests
+and exited normally in 12.57 seconds, leaving no database sessions. These were
+local runs on Node 22.23.5, pnpm 10.34.9 and disposable PostgreSQL 16.16.
+The identifier-length and concurrent-query warnings still appear. This change
+does not modify the production CMS, schema or migrations.
+
 # Public-site accessibility — 2 December 2026
 
 - **RCS-01 and RCS-09.** The mobile disclosure closes on focus exit and on the switch to desktop navigation. Escape returns focus to Menu. The current link has an underline, and case-study articles identify Case Studies as their section. The optional analytics prompt appears in the page flow so it leaves navigation and keyboard focus visible on short screens.

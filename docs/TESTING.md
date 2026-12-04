@@ -41,6 +41,14 @@ refuses URL overrides and an existing populated public schema, and never falls
 back to `DATABASE_URL`. It disables schema push, S3 and mail, runs the actual
 committed migrations, then exercises the real Payload config and access rules.
 
+The integration fixture owns the PostgreSQL pool used by Payload. It closes the
+pool during teardown and checks that the connection count reaches zero. With
+the pinned 3.93.0 adapter, calling `payload.destroy()` alone leaves a startup
+connection checked out. Generated test files stay in a temporary directory.
+On a clean run the database URL safety test also finishes and Node prints its
+final TAP totals. The Actions integration step has a six-minute timeout so a
+future worker that stays open fails validation.
+
 The suite leaves fixture rows for debugging. Before another run, remove only
 the test service and its disposable volume, then start it again:
 

@@ -82,6 +82,8 @@ jobs:
       - name: Infrastructure security contracts (no AWS calls)
         run: npm --prefix infra test
       - name: Real migrations, publication access and concurrent delivery budgets
+        # The suite has a four-minute deadline. Also bound the worker's exit.
+        timeout-minutes: 6
         run: pnpm test:integration
         env:
           TEST_DATABASE_URL: postgres://payload:payload@127.0.0.1:5432/red_clover_test
